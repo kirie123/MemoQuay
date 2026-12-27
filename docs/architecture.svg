@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 506" width="900" height="506" role="img" aria-labelledby="title desc">
+  <title id="title">MemoQuay 本地记忆架构</title>
+  <desc id="desc">桌面应用调用 Rust 库，脚本使用 JSON 命令行，MCP 客户端通过 stdio 连接。三种入口共享本地 Markdown 原文、媒体原件、SQLite 全文索引与可追溯的个人知识库。</desc>
+  <style>
+    svg {
+      --canvas: #ffffff;
+      --ink: #142435;
+      --secondary: #4b6072;
+      --face: #f0f4f7;
+      --edge: #768595;
+      --rule: #b7c5d1;
+      --a: #175dca;
+      --a-fill: #e3efff;
+      --b: #bd5314;
+      --b-fill: #ffe8d6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --canvas: #0d1117;
+        --ink: #f1f6fc;
+        --secondary: #b1c1d2;
+        --face: #19222e;
+        --edge: #99aaba;
+        --rule: #516173;
+        --a: #78b6ff;
+        --a-fill: #162d4a;
+        --b: #ffa96a;
+        --b-fill: #452918;
+      }
+    }
+    text { fill: var(--ink); font: 600 18px system-ui, "Microsoft YaHei", sans-serif }
+    text.detail { fill: var(--secondary); font-size: 15px; font-weight: 400 }
+    text.brand { font-size: 24px; font-weight: 700 }
+    path, rect, ellipse, circle {
+      stroke-width: 1.15;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .accent { stroke-width: 1.8 }
+    .route { fill: none; stroke-width: 1.65 }
+  </style>
+  <defs>
+    <marker id="mq-in" orient="auto" markerUnits="userSpaceOnUse" refX="8" refY="5" markerWidth="10" markerHeight="10"><path d="M1 1 L8 5 1 9" class="route" stroke="var(--a)"/></marker>
+    <marker id="mq-out" orient="auto" markerUnits="userSpaceOnUse" refX="8" refY="5" markerWidth="10" markerHeight="10"><path d="M1 1 L8 5 1 9" class="route" stroke="var(--b)"/></marker>
+    <g id="mq-plate" stroke="var(--edge)">
+      <path d="M0 70H116L118 73H2Z M116 0L118 3V73L116 70Z" fill="var(--face)"/>
+      <path d="M0 0H116V70H0Z" fill="var(--canvas)"/>
+    </g>
+    <g id="mq-app">
+      <use href="#mq-plate"/>
+      <path d="M1 1H115V12H1Z M1 12H31V69H1Z" fill="var(--face)"/>
+      <path d="M0 12H116 M31 12V70" stroke="var(--rule)"/>
+      <path d="M5 22H26 M5 31H26 M5 49H23 M5 58H20" stroke="var(--edge)"/>
+      <path d="M4 36H27V44H4Z M39 20H104V28H39Z" fill="var(--a-fill)"/>
+      <path d="M5 40H21 M42 39H52 M42 49H52 M42 59H52" stroke="var(--a)" class="accent"/>
+      <path d="M58 39H104 M58 49H94 M58 59H101" stroke="var(--rule)"/>
+      <g fill="var(--edge)"><circle cx="7" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="21" cy="6" r="1.7"/></g>
+      <circle cx="45" cy="23.5" r="2" stroke="var(--a)" fill="none"/><path d="M47 25L50 27" stroke="var(--a)"/>
+    </g>
+    <g id="mq-terminal">
+      <use href="#mq-plate"/>
+      <path d="M1 1H115V12H1Z" fill="var(--face)"/>
+      <path d="M0 12H116 M7 6H23 M101 6H109" stroke="var(--edge)"/>
+      <path d="M10 23L17 28L10 33 M21 33H34" fill="none" stroke="var(--a)" class="accent"/>
+      <path d="M10 43H53 M10 50H44 M10 57H33" stroke="var(--rule)"/>
+      <path d="M70 41H84V26H98 M84 41V56H98" stroke="var(--a)" fill="none"/>
+      <g fill="var(--a-fill)" stroke="var(--a)"><rect x="61" y="34" width="14" height="14" rx="3"/><rect x="94" y="19" width="14" height="14" rx="3"/><rect x="94" y="49" width="14" height="14" rx="3"/></g>
+    </g>
+    <g id="mq-hosts" stroke="var(--edge)">
+      <path d="M34 -4H114L116 -1V53H36L34 50Z" fill="var(--face)"/>
+      <path d="M34 -4H114V50H34Z" fill="var(--canvas)"/>
+      <path d="M34 6H114 M43 1H53 M93 16H106 M93 23H106 M93 30H101" stroke="var(--rule)"/>
+      <path d="M3 14H86L88 17V71H5L3 68Z" fill="var(--face)"/>
+      <path d="M3 14H86V68H3Z" fill="var(--canvas)"/>
+      <path d="M3 24H86 M11 19H21" stroke="var(--rule)"/>
+      <path d="M12 34H44 M12 40H38 M12 55H30" stroke="var(--edge)"/>
+      <path d="M53 46V55H62V60H69V55H77V46Z" fill="var(--a-fill)" stroke="var(--a)"/>
+      <path d="M60 46V37 M70 46V37 M65 60V68" stroke="var(--a)" class="accent"/>
+    </g>
+    <g id="mq-chip" fill="none">
+      <path d="M14 6V-2 M29 6V-2 M44 6V-2 M59 6V-2 M74 6V-2 M89 6V-2 M104 6V-2 M14 65V73 M29 65V73 M44 65V73 M59 65V73 M74 65V73 M89 65V73 M104 65V73 M5 15H-4 M5 28H-4 M5 41H-4 M5 54H-4 M110 15H119 M110 28H119 M110 41H119 M110 54H119" stroke="var(--edge)" class="accent"/>
+      <path d="M5 64H110V5L113 9V68H8Z" fill="var(--face)" stroke="var(--edge)"/>
+      <rect x="5" y="5" width="105" height="59" rx="3" fill="var(--canvas)" stroke="var(--edge)"/>
+      <rect x="13" y="13" width="90" height="43" rx="2" fill="var(--a-fill)" stroke="var(--a)"/>
+      <path d="M21 20H42V32H21Z M21 37H42V49H21Z M48 20H69V49H48Z" stroke="var(--a)" fill="var(--canvas)"/>
+      <path d="M76 20H95V49H76Z" stroke="var(--b)" fill="var(--b-fill)"/>
+      <path d="M42 26H48 M42 43H48 M69 35H76 M53 27H64 M53 33H64 M53 39H60" stroke="var(--a)"/>
+      <path d="M80 27H91 M80 33H91 M80 39H88" stroke="var(--b)"/>
+    </g>
+    <g id="mq-file">
+      <path d="M8 2H61L72 13V64L74 67H10L8 64Z" fill="var(--face)" stroke="var(--edge)"/>
+      <path d="M8 2H61L72 13V64H8Z" fill="var(--canvas)" stroke="var(--edge)"/>
+      <path d="M61 2V13H72" fill="var(--b-fill)" stroke="var(--edge)"/>
+      <path d="M17 14H46 M17 24H60 M17 31H54 M17 38H60 M17 47H44 M17 54H51" stroke="var(--rule)"/>
+      <path d="M17 14H43" stroke="var(--b)" class="accent"/>
+      <path d="M61 28H111L113 31V69H63L61 66Z" stroke="var(--edge)" fill="var(--face)"/>
+      <path d="M61 28H111V66H61Z" stroke="var(--edge)" fill="var(--canvas)"/>
+      <path d="M66 60L78 44L88 54L94 48L106 60Z" stroke="var(--b)" fill="var(--b-fill)"/>
+      <circle cx="98" cy="38" r="4" fill="var(--b)"/>
+    </g>
+    <g id="mq-sql">
+      <g stroke="var(--edge)" fill="var(--canvas)">
+        <path d="M14 14V56C14 73 102 73 102 56V14Z" fill="var(--face)"/>
+        <path d="M14 14V41C14 58 102 58 102 41V14Z"/>
+        <path d="M14 14V27C14 44 102 44 102 27V14Z" fill="var(--face)"/>
+        <ellipse cx="58" cy="14" rx="44" ry="13"/>
+      </g>
+      <path d="M28 31L34 33 M28 45L34 47 M28 60L34 62" stroke="var(--b)" class="accent"/>
+      <ellipse cx="58" cy="14" rx="30" ry="7" stroke="var(--b)" fill="var(--b-fill)"/>
+      <path d="M45 9V19 M58 7V21 M71 9V19 M30 14H86" stroke="var(--b)"/>
+    </g>
+    <g id="mq-book">
+      <path d="M1 12H115L117 15V68H3L1 65Z" stroke="var(--edge)" fill="var(--face)"/>
+      <path d="M1 11L58 15L115 11V64L58 69L1 64Z" fill="var(--canvas)" stroke="var(--edge)"/>
+      <path d="M4 5Q31 -1 58 10Q85 -1 112 5V58Q84 53 58 64Q32 53 4 58Z" fill="var(--canvas)" stroke="var(--edge)"/>
+      <path d="M58 10V64 M13 25H44 M13 33H49 M13 41H41 M13 49H34 M67 22H101 M67 30H95 M67 38H101 M67 46H88" stroke="var(--rule)"/>
+      <path d="M12 14H34 M68 13H88" stroke="var(--b)" class="accent"/>
+      <path d="M93 3H103V19L98 15L93 19Z" fill="var(--b-fill)" stroke="var(--b)"/>
+    </g>
+  </defs>
+  <rect width="900" height="506" fill="var(--canvas)"/>
+  <g text-anchor="middle">
+    <text x="150" y="33">桌面应用</text>
+    <text class="detail" x="150" y="58">Rust 库 · 进程内调用</text>
+    <text x="450" y="33">脚本与 Agent</text>
+    <text class="detail" x="450" y="58">CLI · JSON 输入输出</text>
+    <text x="750" y="33">MCP 客户端</text>
+    <text class="detail" x="750" y="58">stdio · 默认只读</text>
+  </g>
+  <use href="#mq-app" transform="translate(150 116) scale(1.16) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <use href="#mq-terminal" transform="translate(450 116) scale(1.16) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <use href="#mq-hosts" transform="translate(750 116) scale(1.16) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <g stroke="var(--a)">
+    <path class="route" d="M150 162V177Q150 187 160 187H740Q750 187 750 177V162 M450 162V187"/>
+    <path class="route" d="M340 187V211" marker-end="url(#mq-in)"/>
+  </g>
+  <use href="#mq-chip" transform="translate(340 261) scale(1.24) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <text class="brand" x="463" y="246">MemoQuay</text>
+  <text class="detail" x="463" y="273">Rust 核心 · 共享本地目录</text>
+  <text class="detail" x="463" y="296">进程间文件锁 · 版本校验</text>
+  <g stroke="var(--b)">
+    <path class="route" d="M340 312V330H160Q150 330 150 340V354" marker-end="url(#mq-out)"/>
+    <path class="route" d="M340 330H740Q750 330 750 340V354" marker-end="url(#mq-out)"/>
+    <path class="route" d="M450 330V354" marker-end="url(#mq-out)"/>
+  </g>
+  <use href="#mq-file" transform="translate(150 400) scale(1.16) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <use href="#mq-sql" transform="translate(450 400) scale(1.16) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <use href="#mq-book" transform="translate(750 400) scale(1.16) matrix(1 .25 -.55 .68 -39 -38.3)"/>
+  <g text-anchor="middle">
+    <text x="150" y="465">记忆原文与附件</text>
+    <text class="detail" x="150" y="489">Markdown · 媒体原件</text>
+    <text x="450" y="465">内嵌 SQLite · FTS5</text>
+    <text class="detail" x="450" y="489">全文检索 · 会话授权</text>
+    <text x="750" y="465">个人知识库</text>
+    <text class="detail" x="750" y="489">项目 · 主题 · 月份 · 年度</text>
+  </g>
+</svg>

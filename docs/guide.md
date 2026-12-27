@@ -1,0 +1,217 @@
+# MemoQuay 接入与使用手册
+
+[返回首页](../README.md) · [虚构项目示例](walkthrough.md) · [测试与基准](verification.md)
+
+## 快速开始
+
+从源码使用时，在包含本文件和 `Cargo.toml` 的目录运行以下命令。需要 Rust、Cargo 和目标平台的 C 编译与链接工具。Windows MSVC 构建通常需要 C++ 生成工具与 Windows SDK。准备好锁文件所列依赖后可以离线编译。
+
+```sh
+cargo build --release --locked
+cargo test --locked
+```
+
+发布构建生成 `target/release/memoquay`，Windows 文件名为 `memoquay.exe`。如果使用 Windows x64 便携包，在解压目录就能使用程序，跳过编译。运行独立程序无需安装 Rust、Node.js、Python 或数据库服务。
+
+下面只在一个新的临时目录里写入虚构记录。关闭这个 PowerShell 窗口即可结束临时设置。
+
+```powershell
+$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$mem = if (Test-Path -LiteralPath './memoquay.exe') { (Resolve-Path './memoquay.exe').Path } else { (Resolve-Path './target/release/memoquay.exe').Path }
+$env:MEMOQUAY_HOME = Join-Path ([IO.Path]::GetTempPath()) ('memoquay-' + [guid]::NewGuid().ToString('N'))
+$env:MEMOQUAY_DIR = $null
+& $mem --version
+@{title='流程决策'; content='我决定先试用两周的报价复核流程。'; category='decision'; project='示例'; occurredOn='2026-03-25'} | ConvertTo-Json -Compress | & $mem call memory_save
+@{query='报价'} | ConvertTo-Json -Compress | & $mem call memory_search
+@{year=2026} | ConvertTo-Json -Compress | & $mem call memory_year
+Get-Content -Encoding UTF8 -LiteralPath (Join-Path $env:MEMOQUAY_HOME 'memory/个人知识库/年度/2026.md')
+```
+
+## 工作方式
+
+![MemoQuay 架构](architecture.svg)
+
+程序按需启动，不监听网络端口。应用既可以调用 Rust 库，也可以用标准输入输出传递 JSON。不同进程通过同一个本地目录共享数据，使用文件锁和版本校验协调写入。
+
+### 选择数据目录
+
+- `MEMOQUAY_HOME` 指向完整数据根，默认位于 `~/.memoquay`。个人记忆在其 `memory/` 下。
+- `MEMOQUAY_DIR` 优先级更高，显式设置时只使用该目录和它的 `.assets/`。用于隔离工作空间。
+- 同一电脑上的多个客户端要共用资料时，请为它们设置相同的 `MEMOQUAY_HOME`，并清除 `MEMOQUAY_DIR`。使用绝对路径。避免在多机并发写入的网络盘上存放索引。
+- 迁移前先退出全部使用该目录的进程，包括外部 MCP。再次启动后才会读取新的环境变量。
+
+### 完整年度示例
+
+以下命令从源码生成两组项目、跨年个人记录和两类合成对话。示例目录已存在时会拒绝覆盖。
+
+```powershell
+$example = Join-Path (Get-Location) 'target/个人示例'
+cargo run --release --locked --example personal_year -- $example
+```
+
+用 Markdown 阅读器打开示例下的 `memory/个人知识库/README.md`。从 `年度/2026.md` 查看不同项目的经历，沿链接回到原记录。示例包含合成的本机会话索引，移动示例后需重新关联其虚构会话路径。
+
+### 命令行示例
+
+在生成示例的 PowerShell 终端中，以 UTF-8 将 JSON 传至标准输入。切换回个人库时关闭该终端，或恢复先前的环境变量。
+
+```powershell
+$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$mem = (Resolve-Path 'target/release/memoquay.exe').Path
+$env:MEMOQUAY_HOME = $example
+$env:MEMOQUAY_DIR = $null
+& $mem inspect
+@{query='返工'} | ConvertTo-Json -Compress | & $mem call memory_search
+@{year=2026; limit=20000} | ConvertTo-Json -Compress | & $mem call memory_year --history
+@{title='核对记录'; content='我决定用前后两个版本核对改动'; category='decision'; project='示例'; occurredOn='2026-10-20'} | ConvertTo-Json -Compress | & $mem call memory_save
+& $mem organize
+```
+
+`memoquay tools` 不打开资料库，按 MCP 默认权限列出工具和 JSON Schema。可以加上 `--history`、`--write` 和 `--allow-import` 预览不同授权的工具清单。`memoquay call memory_context` 是供本机应用使用的额外 CLI 入口，接受可选字符串 `query`，返回长度上限 2,000 字符的个人笔记索引、警告和是否已授权会话的标记。会话原文和参考资料不会进入这份索引。
+
+`inspect` 增量检查原文并报告异常，`reindex` 强制重新解析所有可读原文并更新知识库，`organize` 主动同步已授权会话并整理文件。CLI 的 `call` 可写，MCP 默认只读。保存同名新记录会分配不同的文件名。提交更新要同时给出 `slug` 和最近一次读取的 `revision`。版本冲突时重新读取并合并，不能盲目重试覆盖。
+
+## 让外部助手共用
+
+stdio 按行处理 JSON-RPC，不监听网络端口。下面均为注册示例，只有执行后才会改变相应客户端的配置。建议先开只读。路径按实际安装位置替换。
+
+```powershell
+$mem = 'C:/Tools/MemoQuay/memoquay.exe'
+codex mcp add memoquay -- $mem mcp
+claude mcp add --transport stdio memoquay -- $mem mcp
+```
+
+使用配置文件的 Codex 客户端可在原有配置中合并下列条目。不要和上面的命令重复注册同名服务。
+
+```toml
+[mcp_servers.memoquay]
+command = "C:/Tools/MemoQuay/memoquay.exe"
+args = ["mcp"]
+```
+
+| 启动参数 | 权限 |
+| --- | --- |
+| `mcp` | 列表、检索、分段阅读、图片预览、知识库和年度回顾。不会返回会话线索 |
+| `mcp --history` | 额外可查询已授权会话，知识库与年报也会纳入用户会话线索 |
+| `mcp --write` | 额外可新建、修改和按版本删除记忆 |
+| `mcp --write --allow-import <绝对目录>` | 允许从指定目录导入文件及字幕。可重复提供多个授权目录 |
+| `mcp --history --write` | 同时授予会话查询和记忆写入，不授予任意文件导入 |
+
+工具结果会进入发起调用的助手。使用云端对话模型时，被读取的记忆可能进入该模型的上下文。只给可信客户端开放需要的范围。MCP 不能自行新增会话来源。只读权限限制对原始记忆的修改，本机仍会更新派生索引并在已授权来源发生变化时维护派生页面。
+
+## 会话继承
+
+下例将当前工作目录作为唯一项目。请先确认已选择合适的个人库。来源的默认路径是 `$CODEX_HOME/sessions` 或 `~/.codex/sessions`，以及 `$CLAUDE_CONFIG_DIR/projects` 或 `~/.claude/projects`。
+
+```powershell
+@{provider='codex'; project=(Get-Location).Path} | ConvertTo-Json -Compress | & $mem history-link
+@{provider='claude'; project=(Get-Location).Path} | ConvertTo-Json -Compress | & $mem history-link
+& $mem history-list
+& $mem history-sync
+@{query='当时为什么'; role='user'} | ConvertTo-Json -Compress | & $mem call memory_history --history
+```
+
+- 可用 `root` 传入存放 JSONL 的绝对目录。项目使用精确工作目录匹配，`project="*"` 才覆盖全部项目。授权某个项目时需要遍历来源目录中的文件以识别所属项目。
+- 打开知识库、生成含历史的回顾、查询会话时按需更新。没有后台常驻扫描。按文件长度和修改时间识别变化，追加时检查旧内容首尾指纹。可从中断的尾行继续读取。截断和检测到的替换会重建对应索引并使旧消息链接失效。
+- 只继承可识别的 Codex 消息记录及 Claude Code 可见对话文本。忽略工具调用、工具输出、思考块、环境和大部分系统包装。单个 JSONL 行上限 4 MiB，单条消息索引前 32,000 个字符。搜索返回片段，`around` 传入消息标识可定位上下文，`limit=1` 读取这条已索引消息的全部文本。没有恢复模型的内部状态、文件改动或工具执行过程。
+- `history-unlink ID` 撤销指定来源，清除对应的可查询记录并更新自动页面。原会话、已转成独立记忆的内容、手工修改的页面和已有备份保留。此操作不保证物理擦除磁盘残留。
+- 个人资料和会话索引是本地明文。常见密钥、口令的遮盖只能降低误收风险。遇到敏感项目应避免关联。MCP 只有加上 `--history` 才能查询已授权的历史。
+
+## 工具与资料格式
+
+| 工具 | 输入和结果 |
+| --- | --- |
+| `memory_list` / `memory_search` | 按 `project`、`kind`、`tag`、`category` 过滤。搜索带 `query`，返回命中段。用 `offset`、`limit` 和结果的 `nextOffset` 分页 |
+| `memory_read` / `memory_image` | 指定 `slug`。文本按字符分段，图片返回最大边 1280 的 JPEG 预览 |
+| `memory_library` / `memory_year` | 传入目录中列出的 `page` 或数字 `year`，返回 Markdown 和 `nextOffset`。`memory_library` 还支持 `pageOffset`，按照 `nextPageOffset` 每次续列最多 120 个页面名，`pageCount` 是总数 |
+| `memory_history` | 可按 `provider`、`role`、`project` 和 `query` 查找，用 `offset` 和 `nextOffset` 继续搜索。或单独用 `around` 定位上下文，此时不传 `query`、`role`、`offset`。每次最多 50 条 |
+| `memory_save` / `memory_delete` | 保存提供 `title`、`content`，可附项目、标签、日期、网址、类别等。更新和删除均校验版本。删除保留共享原件 |
+| `memory_import` | 传授权范围内的绝对 `path`。可加 `description`、`transcript`、`transcriptPath`、`ocr`。CLI 或 MCP 启动时通过 `--allow-import` 逐个授权目录 |
+
+- 公众号文章可保存本地 HTML 或粘贴正文并附原网址。不会主动抓取网址。UTF-8 文本、Markdown、CSV、JSON、SRT、VTT 和网页可检索正文。
+- PNG、JPEG、GIF、WebP 和 BMP 可索引尺寸、方向、近似主色并生成预览。图片识别显式设置 `ocr: true`，依赖本机系统能力与语言支持。结果可能有错字，请核实。系统文字识别不可用时仍可填写描述和已有识别文字。
+- MP4、MOV、M4V 尝试解析视频轨道、时长与画面尺寸。其他支持的音视频、PDF 与办公文件可保存原件并补充文字。通过字幕或文稿检索视频内容，保留时间码。没有内置语音转写、逐帧理解或通用 PDF、办公文件正文解析。
+- 单个原件上限 512 MiB，含头部的记忆文本上限 16 MiB。分享资料时只选择需要的记录及其附件。会话索引和自动页面可能包含私人信息。
+
+### 工具调用约定
+
+命令行每次只读一份 UTF-8 JSON 对象，标准输出返回一份 JSON，错误写入标准错误并使用非零退出码。MCP 按行收发 JSON-RPC，客户端完成初始化后再列出或调用工具。单次输入上限为 20 MiB。
+
+- `memory_list` 和 `memory_search` 默认每页 25 条，最多 100 条。检索词最多 256 字。项目和标签按 Unicode 规范化及小写匹配。`memory_history` 的项目过滤使用工作目录。
+- 文本工具 `memory_read`、`memory_library` 和 `memory_year` 的 `offset` 按 Unicode 字符计数，默认每段 4,000 字，最多 20,000 字。`nextOffset` 为 `null` 时结束。目录名和正文有独立的续读位置。
+- `kind` 可取 `note`、`article`、`image`、`video`、`audio`、`document`。`memory_save` 可新建前两类。其他类型通过导入文件产生，编辑描述时保留原有类型即可。
+- `category` 可取 `preference`、`decision`、`outcome`、`lesson`、`plan`、`project`、`fact`、`reference`。未指定时按标题、标签和正文首段等信息作规则判断。新导入的文件和文章只归入 `reference`。日期 `occurredOn` 使用 `YYYY-MM-DD`。没有明确日期时使用创建时间的本地日期。
+- `memory_save` 需传完整标题和正文。编辑已有文件时省略的可选字段沿用旧值，清空标签可传 `[]`。若从 `memory_read` 取回了分段内容，请读完所有段后再修改。版本冲突时重新核对原文，不能只更换版本号。操作成功后也请检查 `warnings`，源文件保存和索引、知识库更新可以分别成功或失败。
+
+### 文件导入示例
+
+在上文的 PowerShell 试用环境中运行。授权目录只用于当前这次调用。传入图片时可以额外设置 `ocr=$true`。字幕路径必须也位于授权范围内。
+
+```powershell
+$inbox = Join-Path $env:MEMOQUAY_HOME 'inbox'
+New-Item -ItemType Directory -Force -Path $inbox | Out-Null
+$file = Join-Path $inbox 'example.html'
+[IO.File]::WriteAllText($file, '<article><h1>样单复核</h1><p>确认交期和材料规格。</p></article>')
+@{path=$file; project='示例'} | ConvertTo-Json -Compress | & $mem call memory_import --allow-import $inbox
+@{query='材料规格'; kind='article'} | ConvertTo-Json -Compress | & $mem call memory_search
+```
+
+## 如何维护文件
+
+```text
+数据根/
+├─ attachments/portable/            个人资料原件
+└─ memory/
+   ├─ *.md                          原始记忆
+   ├─ archive/                      原有归档，保持隔离
+   ├─ .catalog.sqlite               记忆派生索引
+   ├─ .history.sqlite               会话授权和检索索引
+   └─ 个人知识库/
+      ├─ README.md
+      ├─ 个人档案.md
+      ├─ 项目/   主题/   分类/
+      ├─ 年度/   月份/
+      └─ .managed.json              自动生成文件的版本清单
+```
+
+记忆目录顶层的 `.md` 需要带由 `---` 包围的头部和非空 `title`。普通 Markdown、现有文章或附件建议通过 `memory_import` 导入。兼容格式的记录首次访问时就地索引，不改写原文。编辑旧记录时保留原有创建时间、附加头字段和附件引用。手改的自动页面会跳过覆盖并提示，应用内页面仍按源数据生成。长期修改建议回到原始记忆。
+
+索引异常时先备份整个数据目录。对正常可打开的索引使用 `reindex`。数据库损坏或版本不兼容时服务会拒绝覆盖。关闭所有使用方后，保留数据库及其同名日志文件，确认版本再恢复。会话索引包含授权清单，重建前请先记录授权范围。
+
+### 备份与恢复
+
+1. 停止所有使用同一资料目录的程序，包括 MCP 进程。保留一份完整副本，包含隐藏文件、附件、数据库及其日志。`MEMOQUAY_DIR` 模式的附件在 `.assets/`。
+2. 还原到一个新的本地目录，保留原副本。先指向副本运行 `memoquay inspect`，核对原文总数和告警，再用 `memoquay history-list` 检查会话来源。来源记录保存绝对路径。换机器后，先检查权限和路径，再执行会话同步。
+3. 依次检查一篇原文、一份附件和一张年度页。`reindex` 按原文重建索引条目，不会修复已损坏的数据库。若需要重新创建原文索引，关闭程序后仅在恢复副本上将 `.catalog.sqlite` 及其配套日志移到独立备份目录，然后运行 `reindex`。不要丢弃 `.history.sqlite`，其中包含授权清单。
+4. 自动页面已被手改时会保留。撤销授权或删除记忆后，如有保留手改文件的提示，请自行核对其中的旧内容。记录外部原件的副本不会随单条记忆删除而自动清理。
+
+## 测试与构建
+
+```sh
+cargo fmt -- --check
+cargo test --locked --release
+cargo clippy --locked --all-targets -- -D warnings
+cargo run --release --locked --example measure
+```
+
+最后一条命令只使用临时生成的 2,000 份记录和 10,000 条合成消息。检索使用中英文词项、标题和标签加权，无法保证召回所有同义表达。视频检索需要字幕、文字描述或转写稿。
+
+Windows x64 默认构建可能需要 VC++ 运行库。便携版的构建方式如下，输出与常规构建分开。
+
+```powershell
+$previousFlags = $env:RUSTFLAGS
+try {
+    $env:RUSTFLAGS = '-C target-feature=+crt-static'
+    $options = @('--locked', '--release', '--target', 'x86_64-pc-windows-msvc', '--target-dir', 'target/windows-portable')
+    cargo build @options
+    if ($LASTEXITCODE -ne 0) { throw '构建失败' }
+    cargo test @options
+    if ($LASTEXITCODE -ne 0) { throw '测试失败' }
+} finally {
+    $env:RUSTFLAGS = $previousFlags
+}
+```
+
+## 许可
+
+[MIT](../LICENSE)
