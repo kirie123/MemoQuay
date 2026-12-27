@@ -3,6 +3,8 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
+const OVERLAP: usize = 96;
+
 pub(crate) fn chunks(body: &str) -> impl Iterator<Item = &str> {
     let mut rest = Some(body);
     std::iter::from_fn(move || {
@@ -12,7 +14,7 @@ pub(crate) fn chunks(body: &str) -> impl Iterator<Item = &str> {
             let start = s[..cut]
                 .char_indices()
                 .rev()
-                .nth(95)
+                .nth(OVERLAP - 1)
                 .map(|(i, _)| i)
                 .unwrap_or(cut);
             rest = Some(&s[start..]);
@@ -71,18 +73,34 @@ impl Terms {
         if query.chars().count() > 256 || query.contains('\0') {
             return Err("检索词不能超过 256 字或包含 NUL".into());
         }
-        let words: Vec<_> = normalize(query)
+        let mut words: Vec<_> = normalize(query)
             .split_whitespace()
             .take(24)
             .map(str::to_owned)
             .collect();
         let mut seen = HashSet::new();
-        let fragments: Vec<String> = tokens(query)
+        let mut fragments: Vec<String> = tokens(query)
             .split_whitespace()
             .filter(|s| seen.insert(s.to_string()))
             .take(64)
             .map(str::to_string)
             .collect();
+        // Avoid counting two adjacent grams such as 的项 + 项目 as two
+        // independent reasons to retrieve a note for an unrelated long question.
+        // A literal single-term search and exact full-phrase matches still work.
+        const FILLERS: &[&str] = &[
+            "我们", "你们", "什么", "怎么", "如何", "怎样", "这个", "那个", "一下", "可以", "应该",
+            "需要", "想要", "请问", "帮我", "我想", "我的", "你的", "的", "the", "my", "our", "a",
+            "an", "on", "how", "what", "to", "is", "do", "can", "i", "we", "should", "for", "and",
+            "of",
+        ];
+        let informative = |s: &String| !s.contains('的') && !FILLERS.contains(&s.as_str());
+        if fragments.iter().any(informative) {
+            fragments.retain(informative);
+            if words.iter().any(|s| !FILLERS.contains(&s.as_str())) {
+                words.retain(|s| !FILLERS.contains(&s.as_str()));
+            }
+        }
         let expr = fragments
             .iter()
             .map(|s| {
@@ -180,7 +198,7 @@ fn parse_meta(s: String) -> Result<Meta> {
     serde_json::from_str(&s).map_err(error)
 }
 
-fn query_db(db: &Connection, q: &Query) -> Result<Page> {
+fn query_db(db: &Connection, q: &Query, mut starts: Option<&mut Vec<usize>>) -> Result<Page> {
     let terms = Terms::new(&q.query)?;
     let limit = q.limit.unwrap_or(25);
     let offset = q.offset.unwrap_or(0);
@@ -249,7 +267,21 @@ fn query_db(db: &Connection, q: &Query) -> Result<Page> {
                 continue;
             }
             let actual = terms.score(&b);
-            let score = terms.score(&title) * 5 + terms.score(&tags) * 3 + actual;
+            // A complete tag embedded in a longer CJK question is a stronger
+            // cue than incidental title bigrams. Count this bonus once per note.
+            let alias = meta.tags.iter().any(|tag| {
+                let tag = normalize(tag);
+                tag.chars().take(2).count() == 2
+                    && tag.chars().any(cjk)
+                    && terms
+                        .words
+                        .iter()
+                        .any(|w| w.len() > tag.len() && w.contains(&tag))
+            });
+            let score = terms.score(&title) * 5
+                + terms.score(&tags) * 3
+                + actual
+                + if alias { 8 } else { 0 };
             if score == 0 {
                 continue;
             }
@@ -272,13 +304,28 @@ fn query_db(db: &Connection, q: &Query) -> Result<Page> {
                 .then(key_a.cmp(key_b))
         });
         let mut selected = db
-            .prepare("SELECT d.meta,p.body FROM parts p JOIN docs d ON d.slug=p.slug WHERE p.id=?")
+            .prepare(
+                "SELECT d.meta,p.body,p.seq FROM parts p JOIN docs d ON d.slug=p.slug WHERE p.id=?",
+            )
             .map_err(error)?;
         for (_, (_, _, _, id)) in sorted.into_iter().skip(offset).take(limit + 1) {
-            let (raw, body): (String, String) = selected
-                .query_row([id], |r| Ok((r.get(0)?, r.get(1)?)))
+            let (raw, body, seq): (String, String, usize) = selected
+                .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
                 .map_err(error)?;
             let mut meta = parse_meta(raw)?;
+            // Compute the Unicode offset only for returned passages, on the same
+            // snapshot as ranking. No on-disk migration or re-reading the note.
+            if let Some(starts) = starts.as_mut().filter(|_| items.len() < limit) {
+                let start = if seq == 0 {
+                    0
+                } else {
+                    db.query_row(
+                        "SELECT COALESCE(SUM(length(body)-?3),0) FROM parts WHERE slug=?1 AND seq<?2",
+                        params![meta.slug, seq, OVERLAP], |row| row.get::<_, usize>(0)
+                    ).map_err(error)?
+                };
+                starts.push(start);
+            }
             meta.excerpt = Some(terms.excerpt(&body));
             items.push(meta);
         }
@@ -302,10 +349,18 @@ pub struct Context {
 
 impl Store {
     pub fn query(&self, query: &Query) -> Result<Page> {
+        self.query_passages(query, None)
+    }
+
+    pub(crate) fn query_passages(
+        &self,
+        query: &Query,
+        starts: Option<&mut Vec<usize>>,
+    ) -> Result<Page> {
         let _lock = self.lock()?;
         let mut db = self.db()?;
         let warnings = self.refresh(&mut db, false)?;
-        let mut page = query_db(&db, query)?;
+        let mut page = query_db(&db, query, starts)?;
         page.warnings = warnings;
         Ok(page)
     }
@@ -314,25 +369,32 @@ impl Store {
         let _lock = self.lock()?;
         let mut db = self.db()?;
         let warnings = self.refresh(&mut db, false)?;
-        let mut stmt=db.prepare("SELECT meta FROM docs WHERE kind='note' AND category<>'reference' ORDER BY pinned DESC, CASE category WHEN 'preference' THEN 0 WHEN 'decision' THEN 1 WHEN 'lesson' THEN 2 ELSE 3 END, updated DESC,slug LIMIT 50").map_err(error)?;
+        // Reserve space for on-topic evidence even if many notes are pinned.
+        // With a query, never fill unused slots with unrelated recent notes.
+        let browsing = query.trim().is_empty();
+        let sql = if browsing {
+            "SELECT meta FROM docs WHERE kind='note' AND category<>'reference' ORDER BY pinned DESC, CASE category WHEN 'preference' THEN 0 WHEN 'decision' THEN 1 WHEN 'lesson' THEN 2 ELSE 3 END, updated DESC,slug LIMIT 4"
+        } else {
+            "SELECT meta FROM docs WHERE kind='note' AND category<>'reference' AND pinned=1 ORDER BY updated DESC,slug LIMIT 2"
+        };
+        let mut stmt = db.prepare(sql).map_err(error)?;
         let mut notes = stmt
             .query_map([], |r| r.get(0))
             .map_err(error)?
             .map(|v| parse_meta(v.map_err(error)?))
             .collect::<Result<Vec<_>>>()?;
-        if !query.trim().is_empty() {
+        if !browsing {
             let matches = query_db(
                 &db,
                 &Query {
                     query: query.chars().take(120).collect(),
                     kind: Some("note".into()),
-                    limit: Some(5),
+                    limit: Some(8),
                     ..Default::default()
                 },
+                None,
             )?;
-            let start = notes.iter().take_while(|m| m.pinned).count();
-            notes.splice(
-                start..start,
+            notes.extend(
                 matches
                     .items
                     .into_iter()
@@ -344,15 +406,17 @@ impl Store {
         for m in notes
             .into_iter()
             .filter(|m| seen.insert(m.slug.clone()))
-            .take(50)
+            .take(4)
         {
+            let title = if m.slug == m.title { "" } else { &m.title };
             let line = format!(
-                "- {}{} [{}] {} — {}",
+                "- {}{} [{} {}] {} — {}",
                 if m.pinned { "★ " } else { "" },
                 m.slug,
-                m.tags.join("/"),
-                m.title,
-                m.summary
+                m.category,
+                short(&m.project, 24),
+                short(title, 40),
+                m.excerpt.as_ref().unwrap_or(&m.summary)
             );
             let line = short(
                 &crate::history::redact(&line)
@@ -364,11 +428,8 @@ impl Store {
                         _ => c,
                     })
                     .collect::<String>(),
-                240,
+                178,
             );
-            if index.chars().count() + line.chars().count() + 1 > 2000 {
-                continue;
-            }
             index.push_str(&line);
             index.push('\n');
         }

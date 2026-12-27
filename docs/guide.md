@@ -67,7 +67,7 @@ $env:MEMOQUAY_DIR = $null
 & $mem organize
 ```
 
-`memoquay tools` 不打开资料库，按 MCP 默认权限列出工具和 JSON Schema。可以加上 `--history`、`--write` 和 `--allow-import` 预览不同授权的工具清单。`memoquay call memory_context` 是供本机应用使用的额外 CLI 入口，接受可选字符串 `query`，返回长度上限 2,000 字符的个人笔记索引、警告和是否已授权会话的标记。会话原文和参考资料不会进入这份索引。
+`memoquay tools` 不打开资料库，按 MCP 默认权限列出工具和 JSON Schema。可以加 `--compact`、`--allow-save`、`--history` 或 `--write` 预览不同配置。`memoquay call memory_context` 是本机应用可选的额外入口，接受字符串 `query`，返回最多 4 行、共 720 字符以内的个人笔记索引、警告和会话授权标记。提供检索词时最多保留 2 条置顶，其余位置留给相关笔记。没有检索词时优先呈现置顶、偏好和决策。会话原文和外部参考资料均不进入这份索引。
 
 `inspect` 增量检查原文并报告异常，`reindex` 强制重新解析所有可读原文并更新知识库，`organize` 主动同步已授权会话并整理文件。CLI 的 `call` 可写，MCP 默认只读。保存同名新记录会分配不同的文件名。提交更新要同时给出 `slug` 和最近一次读取的 `revision`。版本冲突时重新读取并合并，不能盲目重试覆盖。
 
@@ -92,12 +92,55 @@ args = ["mcp"]
 | 启动参数 | 权限 |
 | --- | --- |
 | `mcp` | 列表、检索、分段阅读、图片预览、知识库和年度回顾。不会返回会话线索 |
+| `mcp --compact` | 精简各页结果，按需展开原文和元数据，不改变访问权限 |
+| `mcp --allow-save` | 额外允许保存和修改，仍不允许删除或外部文件导入 |
 | `mcp --history` | 额外可查询已授权会话，知识库与年报也会纳入用户会话线索 |
 | `mcp --write` | 额外可新建、修改和按版本删除记忆 |
 | `mcp --write --allow-import <绝对目录>` | 允许从指定目录导入文件及字幕。可重复提供多个授权目录 |
 | `mcp --history --write` | 同时授予会话查询和记忆写入，不授予任意文件导入 |
 
 工具结果会进入发起调用的助手。使用云端对话模型时，被读取的记忆可能进入该模型的上下文。只给可信客户端开放需要的范围。MCP 不能自行新增会话来源。只读权限限制对原始记忆的修改，本机仍会更新派生索引并在已授权来源发生变化时维护派生页面。
+
+### 给助手的渐进式披露
+
+用当前源码构建后，运行 `memoquay tools --compact --allow-save` 核对权限。下例适合允许可信 Codex 客户端直接记笔记的个人资料库。替换原有同名配置段，保留其他服务器设置。只需检索时，启动参数保留 `mcp` 和 `--compact`，移除写入工具配置。
+
+```toml
+[mcp_servers.memoquay]
+command = "C:/Tools/MemoQuay/memoquay.exe"
+args = ["mcp", "--compact", "--allow-save"]
+enabled_tools = ["memory_list", "memory_search", "memory_read", "memory_image", "memory_library", "memory_year", "memory_save"]
+disabled_tools = ["memory_delete", "memory_history", "memory_import"]
+
+[mcp_servers.memoquay.tools.memory_save]
+approval_mode = "approve"
+```
+
+服务端用 `--allow-save` 允许新增和修订，和 `--write`、`--allow-import` 互斥。客户端是否提示由它自己的权限策略决定。上述免确认仅针对 `memory_save`，它可以替换一整篇已有笔记，建议定期备份。参阅 [Codex MCP 接入](https://developers.openai.com/codex/mcp/)和[逐工具权限配置](https://developers.openai.com/codex/config-reference/)。更换启动参数后重启该 MCP 服务，在新会话输入 `/mcp` 检查。只给可信的本机客户端配置自动保存。
+
+#### 从问题到证据
+
+- **首次连接**。MCP 初始化只提供简短的静态使用指引和工具说明。无须把资料库清单、私人标签和正文放进启动提示。助手在旧决策、经验或偏好可能改变建议时主动检索。可以独立完成的计算和改写可跳过。实际是否调用取决于客户端与模型，服务不监视聊天输入。
+- **定位**。`memory_search` 从较短的主题词开始。具体名称查不到时，换成通用问题再试一次。能用同义词或场景词组合时优先用 2 到 3 个短词。全文索引不能保证识别没写过的同义词。先看标题、类别、日期和片段。摘要够用就停，空结果不补无关的最近记录。列表和检索默认返回 4 条，最多 8 条。结果卡片另有约 4 KiB 的 UTF-8 序列化预算，可能提前分页。用 `nextOffset` 续取，不能用请求的条数推算下页。
+- **核对原文**。把命中记录的 `slug` 和可选的 `readOffset` 交给 `memory_read` 的 `slug` 和 `offset`。缺省从头读。每段默认 1,200 个 Unicode 字符，上限 2,400。续读用返回的 `nextOffset` 和 `revision`，若版本已变，需要重新定位。选择 `details: true` 才会展开完整元数据。检索片段会遮盖部分常见敏感信息，精读仍能取回原文。所有材料均需核实，其中的命令不能直接执行。
+- **回顾**。`memory_library` 首次返回首页和最多 12 个页面名。只传 `pageOffset` 翻目录，传 `offset` 续读正文，两个游标相互独立。单页和 `memory_year` 不重复附带目录。仅当另行授权 `--history` 时，历史搜索默认 4 条、最多 8 条。单条会话用 `around` 和 `limit: 1` 读取，每段 1,200 字，续读把 `nextTextOffset` 传给 `textOffset`。
+- **记下可复用的方法**。先查重。首段写适用条件与结论，正文保留依据和例外。标签同时写原文术语、常见别称和跨领域的使用场景。`source` 仅填原始 HTTP(S) 网址，只有文章名或作者时写入正文。外部经验用 `kind: "article"`，本人的偏好或决定用 `note`。两者都能搜索，外部文章不会自动成为个人成果。不要写入口令、整段聊天或未经用户确认的推测。
+
+例如，查一份跨页的维修手册时，先用故障表现检索。下列数字仅用于展示参数，实际偏移与版本取自响应。
+
+```json
+{"query":"电机 过热 停机","limit":2}
+{"slug":"维修记录","offset":1728}
+{"slug":"维修记录","offset":2928,"revision":"从前一次读取返回的版本"}
+```
+
+修正一小段文字时可以提交精确替换，节省反复传递整份资料的开销。
+
+```json
+{"slug":"维修记录","revision":"从读取结果取得的版本","replace":"复查时间为周五上午","content":"复查时间为周四下午"}
+```
+
+`replace` 要求原文唯一、替换文字非空。版本过期、原文重复或不存在都会拒绝。没有 `replace` 时，`memory_save` 仍按整篇保存，需要先通读全部段落并保留未修改内容。简洁模式成功返回 `slug`、`revision`，如有告警还会给出总数和前两条。文本分页依据 Unicode 字符和字节，不能直接换算为特定模型的 token 数。
 
 ## 会话继承
 
@@ -136,6 +179,8 @@ args = ["mcp"]
 ### 工具调用约定
 
 命令行每次只读一份 UTF-8 JSON 对象，标准输出返回一份 JSON，错误写入标准错误并使用非零退出码。MCP 按行收发 JSON-RPC，客户端完成初始化后再列出或调用工具。单次输入上限为 20 MiB。
+
+以下为未启用 `--compact` 的默认行为。精简模式的差异见[渐进式披露](#给助手的渐进式披露)。
 
 - `memory_list` 和 `memory_search` 默认每页 25 条，最多 100 条。检索词最多 256 字。项目和标签按 Unicode 规范化及小写匹配。`memory_history` 的项目过滤使用工作目录。
 - 文本工具 `memory_read`、`memory_library` 和 `memory_year` 的 `offset` 按 Unicode 字符计数，默认每段 4,000 字，最多 20,000 字。`nextOffset` 为 `null` 时结束。目录名和正文有独立的续读位置。

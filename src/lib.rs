@@ -1,4 +1,5 @@
 mod catalog;
+mod compact;
 mod document;
 mod files;
 mod history;

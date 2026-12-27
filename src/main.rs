@@ -1,4 +1,4 @@
-use memoquay::{parse_failure, Access, Link, Mcp, Result, Store};
+use memoquay::{parse_failure, Access, Link, Mcp, McpOptions, Result, Store};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
@@ -19,8 +19,7 @@ fn emit(value: Value) -> Result<()> {
     out.write_all(b"\n").and_then(|_| out.flush()).map_err(err)
 }
 
-fn serve(store: &Store, access: &Access) -> Result<()> {
-    let mut server = Mcp::default();
+fn serve(store: &Store, access: &Access, mut server: Mcp) -> Result<()> {
     let mut input = io::stdin().lock();
     let mut buf = Vec::new();
     loop {
@@ -90,12 +89,14 @@ fn run() -> Result<()> {
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         println!(
             "MemoQuay {} · Local memory for people and AI agents\n\n\
-             memoquay mcp [--write] [--history] [--allow-import DIR]\n\
-             memoquay tools [--write] [--history] [--allow-import DIR]\n\
+             memoquay mcp [--compact] [--allow-save | --write] [--history] [--allow-import DIR]\n\
+             memoquay tools [--compact] [--allow-save | --write] [--history] [--allow-import DIR]\n\
              memoquay call TOOL [--history] [--allow-import DIR] < args.json\n\
              memoquay inspect | reindex | organize | history-list | history-sync\n\
              memoquay history-link < link.json | history-unlink ID\n\n\
              mcp and tools default to read-only. call can change notes.\n\
+             --allow-save permits saving without deletion or file import.\n\
+             --compact enables small previews, passage offsets and exact edits.\n\
              call memory_context returns a compact note index for local applications.\n\
              MEMOQUAY_HOME selects a profile (default ~/.memoquay).\n\
              MEMOQUAY_DIR selects an isolated memory directory and takes precedence.",
@@ -112,11 +113,14 @@ fn run() -> Result<()> {
         write: command == "call",
         ..Default::default()
     };
+    let mut options = McpOptions::default();
     while let Some(arg) = list.next() {
         if !matches!(command.as_str(), "mcp" | "call" | "tools") {
             return Err(format!("不支持参数 {arg}"));
         }
         match arg.as_str() {
+            "--compact" if command != "call" => options.compact = true,
+            "--allow-save" if command != "call" => options.allow_save = true,
             "--write" => access.write = true,
             "--history" => access.history = true,
             "--allow-import" => access
@@ -125,13 +129,17 @@ fn run() -> Result<()> {
             _ => return Err(format!("未知参数 {arg}")),
         }
     }
+    if options.allow_save && (access.write || !access.import_roots.is_empty()) {
+        return Err("--allow-save 不能与 --write 或 --allow-import 同用".into());
+    }
     access.validate()?;
+    let server = Mcp::new(options);
     if command == "tools" {
-        return emit(json!({"tools":access.tools()}));
+        return emit(json!({"tools":server.tools(&access)}));
     }
     let store = Store::from_env()?;
     let value = match command.as_str() {
-        "mcp" => return serve(&store, &access),
+        "mcp" => return serve(&store, &access, server),
         "inspect" | "reindex" => json!(store.inspect(command == "reindex")?),
         "organize" => json!(store.library("", true, true)?),
         "history-list" => json!(store.sources()?),

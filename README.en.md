@@ -94,12 +94,18 @@ Use the built executable or run `cargo install --path . --locked`. Put the execu
 
 Run `memoquay tools` to inspect the six default tools and their JSON schemas. Add the flags below to both `tools` and `mcp` to inspect and enable the corresponding operations.
 
+For progressive disclosure, use `memoquay mcp --compact`. The server advertises when to search without inserting private notes into its initial instructions. A personalized question can start with four short matches. To verify a passage, pass `slug` and the optional `readOffset` to `memory_read` as `slug` and `offset`. Continue with `nextOffset` and `revision`. The client and model decide when to call tools. No prompt watcher or embedding service is required.
+
 | Flag | Capability |
 | --- | --- |
 | No flags | `memory_list`, `memory_search`, `memory_read`, `memory_image`, `memory_library`, `memory_year` |
+| `--compact` | Short previews, passage offsets, bounded text and optional exact edits. Does not grant write access |
+| `--allow-save` | Create or revise notes without granting deletion or file import. Incompatible with `--write` or `--allow-import` |
 | `--history` | Query previously authorized logs with `memory_history` and include conversation clues in reports |
 | `--write` | Create, revise and delete notes. Updates and deletions require the current revision |
 | `--write --allow-import <absolute-directory>` | Import local files and transcripts from an approved directory. Repeat `--allow-import` for another directory |
+
+With `--compact --allow-save`, `memory_save` accepts `slug`, `revision`, `replace` and `content` for a precise edit. The original text must match exactly once. Without `replace`, it expects a complete title and body. Read the whole entry before a full rewrite. See the [Codex example and cursor guide](docs/guide.md#给助手的渐进式披露). Client approval policy is separate from server permissions.
 
 A local process can authorize session sources using `history-link` with JSON fields `provider` (`codex` or `claude`), `project` (absolute working directory) and optionally `root` (absolute log directory). Review sources with `history-list` and remove one with `history-unlink ID`. The MCP server cannot grant itself a new source. The local `call` command can write records.
 

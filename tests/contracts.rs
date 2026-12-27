@@ -183,3 +183,81 @@ fn mcp_initialization_and_capabilities_are_enforced_per_connection() {
     );
     assert!(!store.root().exists());
 }
+
+#[test]
+fn contextual_hints_reserve_space_for_relevance_and_skip_unrelated_notes() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::profile(dir.path()).unwrap();
+    store
+        .save(Save {
+            title: "无关的最近记录".into(),
+            content: "审核图片分辨率".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(store.context("库存盘点", false).unwrap().index.is_empty());
+    for i in 0..7 {
+        store
+            .save(Save {
+                title: format!("置顶{i}"),
+                content: "常用偏好".repeat(60),
+                pinned: Some(true),
+                ..Default::default()
+            })
+            .unwrap();
+    }
+    store
+        .save(Save {
+            title: "业务规则".into(),
+            content: format!("{}库存盘点需双人复核", "很长的前文。".repeat(500)),
+            ..Default::default()
+        })
+        .unwrap();
+    let index = store.context("库存盘点", false).unwrap().index;
+    assert!(index.contains("库存盘点需双人复核") && !index.contains("无关的最近记录"));
+    assert_eq!(index.matches('★').count(), 2);
+    assert!(index.chars().count() <= 720);
+    assert!(store.context("", false).unwrap().index.chars().count() <= 720);
+}
+
+#[test]
+fn conversational_fillers_do_not_outvote_a_specific_intent() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::profile(dir.path()).unwrap();
+    let memo = Save {
+        title: "触达真实用户".into(),
+        kind: Some("article".into()),
+        tags: Some(vec!["宣传".into(), "冷启动".into(), "首批用户".into()]),
+        content: "面向用户的产品应优先找到真实需求。我想了解用户的使用习惯。".into(),
+        ..Default::default()
+    };
+    store.save(memo).unwrap();
+    store
+        .save(Save {
+            title: "更新产品图标".into(),
+            content: "核对图标大小与格式".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let find = |phrase: &str| {
+        store
+            .query(&Query {
+                query: phrase.into(),
+                ..Default::default()
+            })
+            .unwrap()
+            .items
+            .into_iter()
+            .map(|m| m.slug)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(find("我的产品图标大小"), ["更新产品图标"]);
+    assert_eq!(
+        find("我想要宣传我的新产品，应该怎么做？")[0],
+        "触达真实用户"
+    );
+    assert_eq!(find("首批用户"), ["触达真实用户"]);
+    assert!(!find("的").is_empty());
+    assert!(find("我的项目预算").is_empty());
+    assert!(find("how should I restore my database").is_empty());
+}
