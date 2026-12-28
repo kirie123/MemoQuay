@@ -1,0 +1,7 @@
+- id: mcp-memoquay
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: memoquay
+    transport: stdio
+    command: memoquay
+    args: ["mcp", "--compact"]

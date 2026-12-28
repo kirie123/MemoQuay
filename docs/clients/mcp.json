@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "memoquay": {
+      "type": "stdio",
+      "command": "memoquay",
+      "args": [
+        "mcp",
+        "--compact"
+      ]
+    }
+  }
+}

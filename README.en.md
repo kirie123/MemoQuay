@@ -27,6 +27,19 @@ MemoQuay groups these entries by project and date and links them back to their s
 
 Retrieval uses words, prefixes and Chinese character pairs. Different wording can miss a match. The tool descriptions, automatic categories and generated headings currently target Chinese readers. Text can be stored in other languages. There is no hosted multi-tenant service, cross-device synchronization or built-in speech transcription. Use your own assistant if you want a narrative report.
 
+## Install
+
+Choose one way to install the native CLI and MCP server.
+
+| Source | Install | Update in the same environment |
+| --- | --- | --- |
+| [PyPI](https://pypi.org/project/memoquay/) | `python -m pip install memoquay` | `python -m pip install --upgrade memoquay` |
+| [crates.io](https://crates.io/crates/memoquay) | `cargo install memoquay --locked` | Repeat the install command |
+
+The [wheels](https://pypi.org/project/memoquay/#files) require Python 3.9+ to install. They contain a compiled executable for Windows x64, Intel or Apple silicon Macs, and Linux x64 or ARM64 with glibc 2.28+. There is no Python import API. Cargo builds from source and requires Rust and a C toolchain.
+
+Run `memoquay --version`. After an update, restart the assistant. If the executable path is unchanged, keep your existing MCP registration. [Update instructions and client configurations](docs/clients/README.md)
+
 ## Run a private demo
 
 Build with a recent stable Rust toolchain and a C compiler and linker for bundled SQLite. On Windows with MSVC, use the C++ build tools and Windows SDK. The first build needs access to the dependencies pinned in `Cargo.lock`.
@@ -73,14 +86,14 @@ flowchart TB
     M --> F[Project pages and annual reviews]
 ```
 
-Use the built executable or run `cargo install --path . --locked`. Put the executable on the client's PATH or set an absolute path for `command` in the following example.
+Use the [setup instructions for Codex, Claude Code, Pi, WorkBuddy and DeepSeek Harness](docs/clients/README.md). For another stdio client, use the configuration below. Put the executable on its PATH or set an absolute path for `command`.
 
 ```json
 {
   "mcpServers": {
     "memoquay": {
       "command": "memoquay",
-      "args": ["mcp"]
+      "args": ["mcp", "--compact"]
     }
   }
 }

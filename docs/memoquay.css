@@ -149,6 +149,8 @@ summary:hover { text-decoration: underline; text-underline-offset: .32em; }
 .steps article { padding-block: 1.35rem 1.5rem; border-bottom: 1px solid var(--line); }
 .steps h3 { font-size: 1.17rem; margin: 0 0 .6rem; }
 .steps p, .install-body > p, .answers p { color: var(--muted); line-height: 1.84; }
+.setup .section-head p + p { margin-top: 1rem; }
+.install-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .setup .underlined { margin-top: .8rem; font-size: .92rem; text-decoration: underline; text-underline-offset: .33em; }
 .terminal { border: 1px solid #45546c; border-radius: 12px; padding-inline: clamp(.9rem, 1.8vw, 1.6rem); background: #0a111e; margin-bottom: 1.2rem; }
 .command { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem .9rem; align-items: center; padding: 1rem 0; }

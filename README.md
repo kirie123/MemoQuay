@@ -10,13 +10,20 @@ MemoQuay is a local-first memory library, CLI and MCP server. Share a Markdown k
 
 The [fictional project](examples/personal_year.rs) includes a decision, a pilot result and a plan. Ask *“Did anyone pay for the pilot?”* and follow the links back to the source notes. They record a plan to ask about payment. A sale is still unverified.
 
-## Install from [crates.io](https://crates.io/crates/memoquay)
+## Install
 
-```sh
-cargo install memoquay --locked
-```
+Choose one way to install the native CLI and MCP server.
 
-This installs the CLI and MCP server. To run the sample project, build the example from source below.
+| Source | Install | Update in the same environment |
+| --- | --- | --- |
+| [PyPI](https://pypi.org/project/memoquay/) | `python -m pip install memoquay` | `python -m pip install --upgrade memoquay` |
+| [crates.io](https://crates.io/crates/memoquay) | `cargo install memoquay --locked` | Repeat the install command |
+
+The [wheels](https://pypi.org/project/memoquay/#files) require Python 3.9+ to install. They contain a compiled executable for Windows x64, Intel or Apple silicon Macs, and Linux x64 or ARM64 with glibc 2.28+. There is no Python import API. Cargo builds from source and requires Rust and a C toolchain.
+
+Run `memoquay --version`. After an update, restart the assistant. If the executable path is unchanged, keep your existing MCP registration. [Update instructions and client configurations](docs/clients/README.md)
+
+[Connect an assistant](#connect-an-assistant) to use your own notes. The optional demo below requires the source checkout.
 
 ## Try the demo
 
@@ -46,7 +53,17 @@ The path must be absolute and must not already exist. The example creates synthe
 
 ## Connect an assistant
 
-Install from the checkout with `cargo install --path . --locked`. For an MCP client that accepts JSON, start with this read-only stdio configuration. Use an absolute path if the client cannot find `memoquay`.
+Register once in each client you use. Start with compact, read-only access.
+
+| Client | First connection |
+| --- | --- |
+| Codex | `codex mcp add memoquay -- memoquay mcp --compact` |
+| Claude Code | `claude mcp add --transport stdio --scope user memoquay -- memoquay mcp --compact` |
+| Pi | `pi mcp add memoquay -- memoquay mcp --compact` |
+
+[WorkBuddy](docs/clients/README.md#workbuddy) · [DeepSeek Harness](docs/clients/README.md#deepseek-harness) · [JSON configuration](docs/clients/mcp.json)
+
+For a JSON editor, merge the entry below into your existing configuration. Skip this step if you already used the CLI. Set an absolute executable path if the client cannot find `memoquay`.
 
 ```json
 {

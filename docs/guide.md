@@ -4,6 +4,8 @@
 
 ## 快速开始
 
+已有 Python 3.9 及以上版本时，可以用 `python -m pip install memoquay` 安装[预编译程序](https://pypi.org/project/memoquay/#files)。已有 Rust 和本机 C 工具链时，可以用 `cargo install memoquay --locked`。两种方式选一种即可。运行 `memoquay --version` 核对安装结果。[助手接入、版本更新和配置示例](clients/README.zh-CN.md)
+
 从源码使用时，在包含 `Cargo.toml` 的仓库根目录运行以下命令。需要 Rust、Cargo 和目标平台的 C 编译与链接工具。Windows MSVC 构建通常需要 C++ 生成工具与 Windows SDK。准备好锁文件所列依赖后可以离线编译。
 
 ```sh
@@ -13,11 +15,11 @@ cargo test --locked
 
 发布构建生成 `target/release/memoquay`，Windows 文件名为 `memoquay.exe`。如果使用 Windows x64 便携包，在解压目录就能使用程序，跳过编译。运行独立程序无需安装 Rust、Node.js、Python 或数据库服务。
 
-下面只在一个新的临时目录里写入虚构记录。关闭这个 PowerShell 窗口即可结束临时设置。
+下面的示例从 PATH 找到已安装的程序，只在一个新的临时目录里写入虚构记录。使用独立文件或本地构建时，把设置 `$mem` 的那一行换成 `$mem = (Resolve-Path -LiteralPath './memoquay.exe').Path` 或 `$mem = (Resolve-Path -LiteralPath './target/release/memoquay.exe').Path`。关闭这个 PowerShell 窗口即可结束临时设置。
 
 ```powershell
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$mem = if (Test-Path -LiteralPath './memoquay.exe') { (Resolve-Path './memoquay.exe').Path } else { (Resolve-Path './target/release/memoquay.exe').Path }
+$mem = (Get-Command memoquay -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $env:MEMOQUAY_HOME = Join-Path ([IO.Path]::GetTempPath()) ('memoquay-' + [guid]::NewGuid().ToString('N'))
 $env:MEMOQUAY_DIR = $null
 & $mem --version
@@ -73,12 +75,12 @@ $env:MEMOQUAY_DIR = $null
 
 ## 让外部助手共用
 
-stdio 按行处理 JSON-RPC，不监听网络端口。下面均为注册示例，只有执行后才会改变相应客户端的配置。建议先开只读。路径按实际安装位置替换。
+stdio 按行处理 JSON-RPC，不监听网络端口。下面均为注册示例，只有执行后才会改变相应客户端的配置。建议先开只读。路径按实际安装位置替换，按需执行对应助手的那一行。使用 Pi、WorkBuddy、DeepSeek Harness 或者需要更新时，见[接入示例](clients/README.zh-CN.md)。
 
 ```powershell
 $mem = 'C:/Tools/MemoQuay/memoquay.exe'
-codex mcp add memoquay -- $mem mcp
-claude mcp add --transport stdio memoquay -- $mem mcp
+codex mcp add memoquay -- $mem mcp --compact
+claude mcp add --transport stdio --scope user memoquay -- $mem mcp --compact
 ```
 
 使用配置文件的 Codex 客户端可在原有配置中合并下列条目。不要和上面的命令重复注册同名服务。
@@ -86,7 +88,7 @@ claude mcp add --transport stdio memoquay -- $mem mcp
 ```toml
 [mcp_servers.memoquay]
 command = "C:/Tools/MemoQuay/memoquay.exe"
-args = ["mcp"]
+args = ["mcp", "--compact"]
 ```
 
 | 启动参数 | 权限 |

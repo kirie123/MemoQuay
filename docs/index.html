@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="给 Codex 和 Claude Code 共用的本地记忆库。用 MCP 跨会话找回项目决定、Markdown 笔记和经授权的对话，点开原文核对。">
   <meta name="twitter:image" content="https://kirie123.github.io/MemoQuay/assets/memoquay-cover.jpg">
   <meta name="twitter:image:alt" content="MemoQuay 中文首页。木质索引盒里夹着一枚红色标签，旁边是二月的报价审批记录。">
-  <link rel="stylesheet" href="memoquay.css?v=1">
+  <link rel="stylesheet" href="memoquay.css?v=2">
   <script src="memoquay.js?v=1" defer></script>
   <script type="application/ld+json">
     {
@@ -41,6 +41,7 @@
         "name": "MemoQuay",
         "description": "一个给 AI 助手共用的本地记忆库，提供 CLI、Rust 库和 stdio MCP 服务。",
         "codeRepository": "https://github.com/kirie123/MemoQuay",
+        "sameAs": ["https://pypi.org/project/memoquay/", "https://crates.io/crates/memoquay"],
         "programmingLanguage": "Rust",
         "license": "https://github.com/kirie123/MemoQuay/blob/main/LICENSE"
       }
@@ -164,17 +165,24 @@
         <div class="section-head">
           <p class="eyebrow"><span></span>安装与接入</p>
           <h2 id="install-title">安装 MemoQuay</h2>
-          <p>需要近期稳定版 Rust 和 C 工具链，用于编译随包构建的 SQLite。两个助手若要共用同一份笔记，请使用同一账号下的默认资料目录，或为它们设置相同的 <code>MEMOQUAY_HOME</code>。</p>
-          <a class="underlined" href="https://github.com/kirie123/MemoQuay/blob/main/docs/guide.md">目录、权限和手动配置 <span aria-hidden="true">↗</span></a>
+          <p>先用 pip 或 Cargo 安装，二选一。然后执行对应助手的接入命令，重新打开会话。</p>
+          <p>pip 需要 Python 3.9 及以上版本，支持 Windows x64、macOS（Intel 或 Apple 芯片）和 Linux（x64 或 ARM64，glibc 2.28 起）。Cargo 需要 Rust 和 C 工具链。</p>
+          <a class="underlined" href="https://github.com/kirie123/MemoQuay/blob/main/docs/clients/README.zh-CN.md">版本更新与其他助手配置 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="install-body">
           <div class="terminal">
-            <div class="command"><div><span>安装程序</span><code>cargo install memoquay --locked</code></div></div>
-            <div class="command"><div><span>接入 Codex</span><code>codex mcp add memoquay -- memoquay mcp</code></div></div>
-            <div class="command"><div><span>接入 Claude Code</span><code>claude mcp add --transport stdio memoquay -- memoquay mcp</code></div></div>
+            <div class="command"><div><span>pip 安装</span><code>python -m pip install memoquay</code></div></div>
+            <div class="command"><div><span>Cargo 安装</span><code>cargo install memoquay --locked</code></div></div>
+            <div class="command"><div><span>接入 Codex</span><code>codex mcp add memoquay -- memoquay mcp --compact</code></div></div>
+            <div class="command"><div><span>接入 Claude Code</span><code>claude mcp add --transport stdio --scope user memoquay -- memoquay mcp --compact</code></div></div>
+            <div class="command"><div><span>接入 Pi</span><code>pi mcp add memoquay -- memoquay mcp --compact</code></div></div>
           </div>
-          <p>选用对应的接入命令，重新打开会话。默认 MCP 操作只读。你可以在终端运行 <code>memoquay tools</code> 查看已开放的工具。</p>
-          <a class="underlined" href="https://crates.io/crates/memoquay">在 crates.io 查看版本 <span aria-hidden="true">↗</span></a>
+          <p>默认开放六个只读工具。要让多个助手共用笔记，请使用同一账户下的默认目录，或为它们设置相同的 <code>MEMOQUAY_HOME</code>。</p>
+          <nav class="install-links" aria-label="发布与接入">
+            <a class="underlined" href="https://pypi.org/project/memoquay/">PyPI <span aria-hidden="true">↗</span></a>
+            <a class="underlined" href="https://crates.io/crates/memoquay">crates.io <span aria-hidden="true">↗</span></a>
+            <a class="underlined" href="https://github.com/kirie123/MemoQuay/blob/main/docs/guide.md">目录与权限 <span aria-hidden="true">↗</span></a>
+          </nav>
           <span id="copy-status" class="sr-only" role="status"></span>
         </div>
       </div>
@@ -188,6 +196,8 @@
         </div>
         <div class="answers">
           <details open><summary>查询需要 API 密钥吗？</summary><p>MemoQuay 的保存、检索和报告生成可离线运行，无需 LLM、Embedding 模型或 API 密钥。阅读结果、生成回复所用的模型由宿主助手决定。</p></details>
+          <details><summary>更新后需要重新接入助手吗？</summary><p>如果程序路径不变，更新后重启助手即可。在原来的 Python 环境里执行 <code>python -m pip install --upgrade memoquay</code>。用 Cargo 安装的用户重跑 <code>cargo install memoquay --locked</code>。升级前请备份资料目录。</p></details>
+          <details><summary>WorkBuddy 和 DeepSeek Harness 怎么配置？</summary><p>选择本地 stdio 服务，命令填 <code>memoquay</code>，参数依次填 <code>mcp</code> 和 <code>--compact</code>。安装区的配置指南里有可复制的 JSON 和 YAML。连接助手本身不会导入聊天历史。</p></details>
           <details><summary>旧会话会自动进入资料库吗？</summary><p>历史会话需要在本机关联并授权指定项目。启动默认的只读 MCP 服务时，会话检索也不会开放。按需配置 <code>--history</code>。</p></details>
           <details><summary>能跨电脑自动同步吗？</summary><p>当前能力覆盖同一台机器上的共享数据目录。不要让多台电脑在网络盘里并发写同一份 SQLite 索引。</p></details>
           <details><summary>日志和笔记会保存在什么地方？</summary><p>笔记和索引保存在本地，文件采用明文。返回给助手的内容遵循宿主的数据设置。用独立目录区分个人和项目资料。</p></details>

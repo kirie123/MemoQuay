@@ -46,13 +46,18 @@ MemoQuay 主要依赖词项、标签和规则。比如只写了“交期遗漏�
 
 在 Windows x64 上用 2,000 份合成笔记做过一次本机测试。检索低频词“深海勘测”的中位耗时为 5.6 毫秒，高频词“客户”为 30.8 毫秒。[测试条件和完整结果](docs/verification.md)可供复现，这些数据不代表其他机器或资料规模下的表现。
 
-## 从 [crates.io](https://crates.io/crates/memoquay) 安装
+## 安装
 
-```sh
-cargo install memoquay --locked
-```
+按当前环境选一种方式，安装后用 `memoquay --version` 核对版本。
 
-安装后可直接使用命令行和 MCP 服务。下方演示需要仓库中的示例代码。
+| 来源 | 首次安装 | 在原环境更新 |
+| --- | --- | --- |
+| [PyPI](https://pypi.org/project/memoquay/) | `python -m pip install memoquay` | `python -m pip install --upgrade memoquay` |
+| [crates.io](https://crates.io/crates/memoquay) | `cargo install memoquay --locked` | 重跑安装命令 |
+
+pip 安装需要 Python 3.9 及以上版本。[预编译包](https://pypi.org/project/memoquay/#files)包含原生命令行程序和 MCP 服务，面向 Windows x64、Intel 和 Apple 芯片的 Mac，以及 glibc 2.28 及以上的 Linux x64 和 ARM64。无需编译 Rust，包内不含 Python 导入接口。Cargo 安装需要 Rust 和 C 工具链。
+
+更新前先关闭使用它的助手，完成后重新打开。程序路径没变，就无需重新注册服务。[更新说明和客户端配置](docs/clients/README.zh-CN.md) · [直接接入助手](#让助手接入)
 
 ## 先用虚构资料试一次
 
@@ -88,14 +93,24 @@ cat "$demo/memory/个人知识库/年度/2026.md"
 
 ![桌面应用、脚本与 MCP 客户端共享 MemoQuay 本地记忆服务](docs/architecture.svg)
 
-将 `target/release/memoquay`（Windows 为 `memoquay.exe`）放在固定位置，或使用 `cargo install --path . --locked`。在支持 stdio 的客户端中添加命令 `memoquay` 和参数 `mcp`。以下配置假设客户端能在 PATH 中找到程序，也可以将 `command` 改为可执行文件的绝对路径。
+选你使用的助手，首次接入执行一次。以下命令仅开放笔记的读取权限。
+
+| 助手 | 首次接入 |
+| --- | --- |
+| Codex | `codex mcp add memoquay -- memoquay mcp --compact` |
+| Claude Code | `claude mcp add --transport stdio --scope user memoquay -- memoquay mcp --compact` |
+| Pi | `pi mcp add memoquay -- memoquay mcp --compact` |
+
+[WorkBuddy](docs/clients/README.zh-CN.md#workbuddy) · [DeepSeek Harness](docs/clients/README.zh-CN.md#deepseek-harness) · [JSON 配置](docs/clients/mcp.json)
+
+使用 JSON 配置的客户端，可以把下面的服务条目合并到现有配置中。已经通过命令行接入的助手无需再配置。找不到程序时，把 `command` 改为可执行文件的绝对路径。
 
 ```json
 {
   "mcpServers": {
     "memoquay": {
       "command": "memoquay",
-      "args": ["mcp"]
+      "args": ["mcp", "--compact"]
     }
   }
 }

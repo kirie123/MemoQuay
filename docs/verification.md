@@ -2,9 +2,25 @@
 
 [首页](../README.zh-CN.md) · [操作手册](guide.md) · [从旧对话回到当初的决定](walkthrough.md)
 
-本页记录 MemoQuay 0.1.0 的一次本地验证。测试和示例使用临时目录及合成资料，不要求提供模型密钥或真实会话。
+测试和示例使用临时目录及合成资料，不要求提供模型密钥或真实会话。
 
-## 本地检查
+## 0.1.1 发布与升级
+
+- [修复提交](https://github.com/kirie123/MemoQuay/commit/74ac61fdfd57f139b012d2d6495e141659ca811f)处理 macOS 系统临时目录的两处别名。保留 SQLite 的链接检查，新增测试覆盖笔记索引、历史索引、用户自建链接与数据库辅助文件。Windows x64 的调试和发布构建各通过 40 项测试，格式与 Clippy 检查通过。
+- [跨平台预检](https://github.com/kirie123/MemoQuay/actions/runs/52262923225)覆盖 Windows x64、macOS Intel 与 Apple 芯片、Linux x64 与 ARM64。各平台先运行 Rust 测试，再安装刚构建的 Wheel，检查只读、授权保存、进程重启后读回和目录隔离。[安装测试源码](../tests/wheel.py)
+- [crates.io 0.1.1](https://crates.io/crates/memoquay/0.1.1) 正式包的 SHA-256 与本地预检相同。临时安装目录中先用 0.1.0 写下中文笔记，再重跑安装命令更新到 0.1.1。原路径、笔记编号和正文保留。
+- [PyPI 0.1.1](https://pypi.org/project/memoquay/0.1.1/#files) 的 5 个 Wheel 已从公开地址重新下载。SHA-256 均与[正式构建](https://github.com/kirie123/MemoQuay/actions/runs/52265355000)一致，逐项检查了包内 RECORD、元数据和可执行文件架构。PyPI 标注的发布来源为本仓库的 `publish.yml` 与 `pypi` 环境。
+- 在 Windows x64 的新 Python 3.12 环境中，用 pip 无缓存安装和 uvx 分别确认版本。另用 0.1.0 本地测试包创建笔记，直接升级至公开的 0.1.1，跨进程核对原文、记录编号与只读权限。手册中的 PowerShell 示例能完成保存、搜索和年度页查询。
+
+### 助手接入
+
+- 在 Windows 隔离环境用 Codex 和 Claude Code 的 CLI 注册服务。更新后核对 Codex 的命令与参数，Claude Code 2.1.358 报告已连接。Pi 1.12.0 的默认和 deferred 两种模式都识别了 6 个工具。用 uv 的独立工具目录离线升级也保留了命令路径。
+- DeepSeek Harness 官方 MCP 客户端 0.4.0-rc.1 配合测试用工具注册表，默认和按需两种模式都能检索笔记，再用原编号读取相同正文。断开后释放注册。按 [WorkBuddy 配置](clients/mcp.json)单独启动服务，验证了工具发现和检索。未在这两款产品的完整桌面界面或在线模型中测试。
+- [更新命令与接入示例](clients/README.zh-CN.md)按客户端说明验证范围。接入 MCP 不会自动导入该助手的会话历史。
+
+## 0.1.0 本地验证
+
+### 本地检查
 
 ```sh
 cargo fmt --all -- --check
@@ -35,7 +51,7 @@ cargo run --release --locked --example measure
 - 年度示例生成 36 个 Markdown 页面，检查了其中 310 处文件链接。2026 年包含 10 条个人记录、1 份资料和 2 条会话线索。无变化时再次同步，`filesRead` 与 `bytesRead` 均为 0。
 - Windows 本机 OCR 在 800 × 200 的合成图片上读出预设文字。用 20 帧合成 MP4 和 SRT 验证 320 × 180 分辨率、1.21 秒时长、字幕检索和原件校验。测试文件采用独立的影片和轨道时间基准。OCR 效果取决于语言包、字体和图像质量。
 
-## 重现性能样例
+### 重现性能样例
 
 [measure.rs](../examples/measure.rs) 生成 2,000 份短 Markdown 记忆和 100 个会话文件，共 10,000 条消息。它以单进程顺序调用 Rust API，使用单调时钟计时。以下为 2026-12-27 在 Intel Core i9-13900KF、Windows 10 x64 上一次 release 构建的结果。每行列出样本次数，中位数与最大值单位均为毫秒。
 
