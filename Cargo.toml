@@ -8,7 +8,7 @@ repository = "https://github.com/kirie123/MemoQuay"
 keywords = ["memory", "mcp", "sqlite", "markdown", "knowledge-base"]
 categories = ["command-line-utilities", "database"]
 readme = "README.md"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 base64 = "0.22"
