@@ -1,0 +1,29 @@
+[build-system]
+requires = ["maturin==1.17.1"]
+build-backend = "maturin"
+
+[project]
+name = "memoquay"
+dynamic = ["version"]
+description = "Local Markdown memory, source-linked search and a read-only by default MCP server for AI assistants"
+readme = "packaging/PYPI.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "kirie123" }]
+keywords = ["mcp", "markdown", "sqlite", "codex", "claude-code", "agent-memory"]
+classifiers = [
+  "Environment :: Console",
+  "Programming Language :: Rust",
+  "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://kirie123.github.io/MemoQuay/"
+Repository = "https://github.com/kirie123/MemoQuay"
+Documentation = "https://github.com/kirie123/MemoQuay/blob/main/README.en.md"
+Issues = "https://github.com/kirie123/MemoQuay/issues"
+
+[tool.maturin]
+bindings = "bin"
+locked = true
+strip = true
