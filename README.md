@@ -1,6 +1,6 @@
 # MemoQuay · Local memory for AI agents
 
-**English** · [简体中文 · 大模型长期记忆](README.zh-CN.md) · [Try the demo](#try-the-demo) · [MCP setup](#connect-an-assistant) · [Full guide](README.en.md) · [MIT](LICENSE)
+**English** · [Website (中文)](https://kirie123.github.io/MemoQuay/) · [简体中文 · 大模型长期记忆](README.zh-CN.md) · [Try the demo](#try-the-demo) · [MCP setup](#connect-an-assistant) · [Full guide](README.en.md) · [MIT](LICENSE)
 
 **Why did we leave the final quote to a person?** When you switch from Codex to Claude Code, the next assistant can find the decision, the evidence behind it and the original note.
 
@@ -9,6 +9,14 @@ MemoQuay is a local-first memory library, CLI and MCP server. Share a Markdown k
 [![Three dated notes show why the sales lead signs off on quotes, what the pilot found and which questions remain open.](docs/decision-trail.svg)](docs/walkthrough.md)
 
 The [fictional project](examples/personal_year.rs) includes a decision, a pilot result and a plan. Ask *“Did anyone pay for the pilot?”* and follow the links back to the source notes. They record a plan to ask about payment. A sale is still unverified.
+
+## Install from [crates.io](https://crates.io/crates/memoquay)
+
+```sh
+cargo install memoquay --locked
+```
+
+This installs the CLI and MCP server. To run the sample project, build the example from source below.
 
 ## Try the demo
 

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemoQuay · 大模型长期记忆与本地知识库</title>
+  <meta name="description" content="给 Codex 和 Claude Code 共用的本地记忆库。用 MCP 跨会话找回项目决定、Markdown 笔记和经授权的对话，点开原文核对。">
+  <meta name="theme-color" content="#0d121d">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://kirie123.github.io/MemoQuay/">
+  <link rel="sitemap" type="application/xml" href="https://kirie123.github.io/MemoQuay/sitemap.xml">
+  <link rel="icon" href="assets/memoquay.png" type="image/png" sizes="96x96">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MemoQuay">
+  <meta property="og:title" content="MemoQuay · 大模型长期记忆与本地知识库">
+  <meta property="og:description" content="给 Codex 和 Claude Code 共用的本地记忆库。用 MCP 跨会话找回项目决定、Markdown 笔记和经授权的对话，点开原文核对。">
+  <meta property="og:url" content="https://kirie123.github.io/MemoQuay/">
+  <meta property="og:image" content="https://kirie123.github.io/MemoQuay/assets/memoquay-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MemoQuay 中文首页。木质索引盒里夹着一枚红色标签，旁边是二月的报价审批记录。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MemoQuay · 大模型长期记忆与本地知识库">
+  <meta name="twitter:description" content="给 Codex 和 Claude Code 共用的本地记忆库。用 MCP 跨会话找回项目决定、Markdown 笔记和经授权的对话，点开原文核对。">
+  <meta name="twitter:image" content="https://kirie123.github.io/MemoQuay/assets/memoquay-cover.jpg">
+  <meta name="twitter:image:alt" content="MemoQuay 中文首页。木质索引盒里夹着一枚红色标签，旁边是二月的报价审批记录。">
+  <link rel="stylesheet" href="memoquay.css?v=1">
+  <script src="memoquay.js?v=1" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "MemoQuay · 大模型长期记忆与本地知识库",
+      "description": "给 Codex 和 Claude Code 共用的本地记忆库。用 MCP 跨会话找回项目决定、Markdown 笔记和经授权的对话，点开原文核对。",
+      "inLanguage": "zh-CN",
+      "url": "https://kirie123.github.io/MemoQuay/",
+      "primaryImageOfPage": {"@type": "ImageObject", "url": "https://kirie123.github.io/MemoQuay/assets/memoquay-cover.jpg", "width": 1200, "height": 630},
+      "mainEntity": {
+        "@type": "SoftwareSourceCode",
+        "name": "MemoQuay",
+        "description": "一个给 AI 助手共用的本地记忆库，提供 CLI、Rust 库和 stdio MCP 服务。",
+        "codeRepository": "https://github.com/kirie123/MemoQuay",
+        "programmingLanguage": "Rust",
+        "license": "https://github.com/kirie123/MemoQuay/blob/main/LICENSE"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#content">跳到主要内容</a>
+  <header class="mast wrap">
+    <a class="brand" href="./"><img src="assets/memoquay.png" width="30" height="30" alt="">MemoQuay</a>
+    <nav aria-label="主导航">
+      <a href="#demo">演示</a>
+      <a href="#how">工作方式</a>
+      <a href="#install">安装</a>
+    </nav>
+    <a class="github" href="https://github.com/kirie123/MemoQuay">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main id="content">
+    <section class="hero" aria-labelledby="hero-title">
+      <picture class="hero-art" aria-hidden="true">
+        <source media="(max-width: 760px)" srcset="assets/desk-portrait.webp">
+        <img src="assets/desk.webp" width="1774" height="887" alt="" fetchpriority="high">
+      </picture>
+      <div class="hero-inner wrap">
+        <div class="pitch">
+          <p class="eyebrow"><span></span>大模型长期记忆</p>
+          <h1 id="hero-title">当时为什么<br>这么定？</h1>
+          <p class="lede">二月，你和 Codex 定下了报价规则。五月，Claude Code 从 MemoQuay 的本地笔记里找到了当时的理由。</p>
+          <div class="actions">
+            <a class="primary" href="#demo">翻看项目笔记 <span aria-hidden="true">↓</span></a>
+            <a class="subtle" href="#install">安装与接入 <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <aside class="recovered" aria-label="项目笔记示例">
+          <div class="recovered-top">
+            <span class="signal"></span><span>工厂报价助手　/　决策笔记</span>
+            <time datetime="2026-02-12">02 / 12</time>
+          </div>
+          <p class="recovered-q">谁来敲定最后的报价？</p>
+          <p class="recovered-a">折扣要走审批，最终报价由销售负责人确认。</p>
+          <a class="recovered-link" href="#evidence-decision">读二月的原文 <span aria-hidden="true">↘</span></a>
+        </aside>
+        <div class="hero-foot"><span>Markdown 文档</span><span>SQLite 本地检索</span><span>stdio MCP</span></div>
+      </div>
+    </section>
+
+    <section class="chapter example" id="demo" aria-labelledby="demo-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow"><span></span>跨会话检索演示</p>
+          <h2 id="demo-title">报价助手的三个月</h2>
+          <p>二月定下报价权限，三月试了 20 份样单。到了五月，笔记里提到「付费」。客户付钱了吗？</p>
+        </div>
+        <div class="evidence">
+          <div class="evidence-nav">
+            <div class="project-line"><span>项目</span><strong>工厂报价助手</strong></div>
+            <div class="tabs" role="tablist" aria-label="选择一个项目问题" aria-orientation="vertical" hidden>
+              <button type="button" id="tab-0" role="tab" aria-selected="true" aria-controls="evidence-decision" tabindex="0"><span>当初为什么保留人工确认？</span><span aria-hidden="true">↗</span></button>
+              <button type="button" id="tab-1" role="tab" aria-selected="false" aria-controls="evidence-result" tabindex="-1"><span>试用发现了什么？</span><span aria-hidden="true">↗</span></button>
+              <button type="button" id="tab-2" role="tab" aria-selected="false" aria-controls="evidence-plan" tabindex="-1"><span>客户已经付费了吗？</span><span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+          <div class="panels">
+            <article class="record" id="evidence-decision" tabindex="-1">
+              <div class="matched"><span><i></i>关键决定</span><time datetime="2026-02-12">2026-02-12</time></div>
+              <h3>第一版只做遗漏检查</h3>
+              <p>折扣要走审批，最终报价由销售负责人确认。</p>
+              <details>
+                <summary>查看原文摘录 <span aria-hidden="true">↘</span></summary>
+                <blockquote>“折扣需要审批。我决定只标出报价单缺失的字段，最终报价由销售负责人确认。”</blockquote>
+                <p>这条决定给第一版划了界限。助手负责找漏项，报价权留给销售负责人。</p>
+              </details>
+            </article>
+            <article class="record" id="evidence-result" tabindex="-1">
+              <div class="matched"><span><i></i>试用结果</span><time datetime="2026-03-06">2026-03-06</time></div>
+              <h3>4 份样单漏填了交期</h3>
+              <p>这次用的是 20 份匿名样单。</p>
+              <details>
+                <summary>查看原文摘录 <span aria-hidden="true">↘</span></summary>
+                <blockquote>“同事用 20 份匿名样单做了复核，查出 4 份缺少交期。样例没有真实订单或回款。”</blockquote>
+                <p>如果要给报价表加一项必填检查，可以先从交期试起。</p>
+              </details>
+            </article>
+            <article class="record" id="evidence-plan" tabindex="-1">
+              <div class="matched"><span><i></i>待办计划</span><time datetime="2026-05-13">2026-05-13</time></div>
+              <h3>下一轮要问客户什么？</h3>
+              <p>目前只有询问付费意愿的计划，尚无回款记录。</p>
+              <details>
+                <summary>查看原文摘录 <span aria-hidden="true">↘</span></summary>
+                <blockquote>“计划复核提示是否减少返工，并向客户确认愿意付费的环节。”</blockquote>
+                <p>五月的笔记写的是「计划」。要确认成交，还得找订单或回款凭证。</p>
+              </details>
+            </article>
+          </div>
+        </div>
+        <div class="example-foot">
+          <span>交互演示使用仓库里的虚构资料。</span>
+          <a href="https://github.com/kirie123/MemoQuay/blob/main/docs/walkthrough.md">复现完整案例 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="how" aria-labelledby="how-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <p class="eyebrow"><span></span>工作方式</p>
+          <h2 id="how-title">笔记放在哪儿？</h2>
+          <p>就在你电脑的一个文件夹里。每篇笔记都是 Markdown 文件，用平时的编辑器就能打开。</p>
+        </div>
+        <div class="steps">
+          <article><h3>按项目归档</h3><p>给笔记标上日期和类型。回顾项目时，可以单独看当时的决定，或只看已经做完的事。</p></article>
+          <article><h3>怎样查到二月那段话？</h3><p>SQLite 在本机建索引。查「折扣」时，助手可以先读命中的几行，再按需展开前后文。</p></article>
+          <article><h3>两个助手共用一个目录</h3><p>在同一台电脑上，Codex 和 Claude Code 通过 MCP 查询同一个目录。你也可以在终端用 CLI 查阅。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter setup" id="install" aria-labelledby="install-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <p class="eyebrow"><span></span>安装与接入</p>
+          <h2 id="install-title">安装 MemoQuay</h2>
+          <p>需要近期稳定版 Rust 和 C 工具链，用于编译随包构建的 SQLite。两个助手若要共用同一份笔记，请使用同一账号下的默认资料目录，或为它们设置相同的 <code>MEMOQUAY_HOME</code>。</p>
+          <a class="underlined" href="https://github.com/kirie123/MemoQuay/blob/main/docs/guide.md">目录、权限和手动配置 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="install-body">
+          <div class="terminal">
+            <div class="command"><div><span>安装程序</span><code>cargo install memoquay --locked</code></div></div>
+            <div class="command"><div><span>接入 Codex</span><code>codex mcp add memoquay -- memoquay mcp</code></div></div>
+            <div class="command"><div><span>接入 Claude Code</span><code>claude mcp add --transport stdio memoquay -- memoquay mcp</code></div></div>
+          </div>
+          <p>选用对应的接入命令，重新打开会话。默认 MCP 操作只读。你可以在终端运行 <code>memoquay tools</code> 查看已开放的工具。</p>
+          <a class="underlined" href="https://crates.io/crates/memoquay">在 crates.io 查看版本 <span aria-hidden="true">↗</span></a>
+          <span id="copy-status" class="sr-only" role="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="faq" aria-labelledby="faq-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <p class="eyebrow"><span></span>常见问题</p>
+          <h2 id="faq-title">关于本地记忆</h2>
+        </div>
+        <div class="answers">
+          <details open><summary>查询需要 API 密钥吗？</summary><p>MemoQuay 的保存、检索和报告生成可离线运行，无需 LLM、Embedding 模型或 API 密钥。阅读结果、生成回复所用的模型由宿主助手决定。</p></details>
+          <details><summary>旧会话会自动进入资料库吗？</summary><p>历史会话需要在本机关联并授权指定项目。启动默认的只读 MCP 服务时，会话检索也不会开放。按需配置 <code>--history</code>。</p></details>
+          <details><summary>能跨电脑自动同步吗？</summary><p>当前能力覆盖同一台机器上的共享数据目录。不要让多台电脑在网络盘里并发写同一份 SQLite 索引。</p></details>
+          <details><summary>日志和笔记会保存在什么地方？</summary><p>笔记和索引保存在本地，文件采用明文。返回给助手的内容遵循宿主的数据设置。用独立目录区分个人和项目资料。</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="./"><img src="assets/memoquay.png" width="27" height="27" alt="">MemoQuay</a>
+    <nav aria-label="项目资料">
+      <a href="https://github.com/kirie123/MemoQuay/blob/main/README.zh-CN.md">中文文档</a>
+      <a href="https://github.com/kirie123/MemoQuay">English ↗</a>
+      <a href="https://github.com/kirie123/MemoQuay/blob/main/LICENSE">MIT</a>
+    </nav>
+  </footer>
+</body>
+</html>

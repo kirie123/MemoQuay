@@ -9,6 +9,8 @@ keywords = ["memory", "mcp", "sqlite", "markdown", "knowledge-base"]
 categories = ["command-line-utilities", "database"]
 readme = "README.md"
 publish = ["crates-io"]
+homepage = "https://kirie123.github.io/MemoQuay/"
+exclude = ["/docs/assets/", "/docs/index.html", "/docs/.nojekyll", "/docs/memoquay.css", "/docs/memoquay.js", "/docs/sitemap.xml"]
 
 [dependencies]
 base64 = "0.22"

@@ -2,7 +2,7 @@
 
 **换个助手，仍然能说清当初为什么这样做。**
 
-[English](README.md) · **简体中文** · [看一次完整复盘](docs/walkthrough.md) · [接入与使用手册](docs/guide.md) · [MIT](LICENSE)
+[English](README.md) · **简体中文** · [项目主页](https://kirie123.github.io/MemoQuay/) · [看一次完整复盘](docs/walkthrough.md) · [接入与使用手册](docs/guide.md) · [MIT](LICENSE)
 
 MemoQuay 是一套供人和 AI 助手共用的本地记忆库，提供 MCP 服务、CLI 和 Rust 库。让 Codex 和 Claude Code 连接同一份 Markdown 知识库，就能跨助手、跨会话检索笔记、资料和经你授权的项目对话。**保存、检索、整理和生成年度回顾都可离线运行，无需 LLM、Embedding 模型或 API 密钥。**
 
@@ -45,6 +45,14 @@ MemoQuay 是一套供人和 AI 助手共用的本地记忆库，提供 MCP 服�
 MemoQuay 主要依赖词项、标签和规则。比如只写了“交期遗漏”，用“延期风险”搜索可能找不到。它不提供通用关系图谱、托管式多租户服务或跨设备同步。生成的是带出处的结构化回顾，叙述性总结可交给你选择的助手。数据以明文保存在本机。
 
 在 Windows x64 上用 2,000 份合成笔记做过一次本机测试。检索低频词“深海勘测”的中位耗时为 5.6 毫秒，高频词“客户”为 30.8 毫秒。[测试条件和完整结果](docs/verification.md)可供复现，这些数据不代表其他机器或资料规模下的表现。
+
+## 从 [crates.io](https://crates.io/crates/memoquay) 安装
+
+```sh
+cargo install memoquay --locked
+```
+
+安装后可直接使用命令行和 MCP 服务。下方演示需要仓库中的示例代码。
 
 ## 先用虚构资料试一次
 
