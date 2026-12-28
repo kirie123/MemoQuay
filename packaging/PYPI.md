@@ -13,14 +13,15 @@ The wheel installs the native `memoquay` command. It has no Python import API or
 
 ## Connect a local assistant
 
-For Codex or Claude Code, choose the corresponding command.
+Choose the command for the client you use. Register once per client.
 
 ```sh
 codex mcp add memoquay -- memoquay mcp --compact
 claude mcp add --transport stdio --scope user memoquay -- memoquay mcp --compact
+pi mcp add memoquay -- memoquay mcp --compact
 ```
 
-For other local stdio MCP clients, set the command to `memoquay` and arguments to `["mcp", "--compact"]`. Use the full executable path if the client does not inherit your shell's PATH.
+For other local stdio MCP clients such as WorkBuddy and DeepSeek Harness, set the command to `memoquay` and arguments to `["mcp", "--compact"]`. Use the full executable path if the client does not inherit your shell's PATH.
 
 Note access starts read-only. Add `--allow-save` only for a trusted assistant that should create and revise notes. That option does not enable deletion, external file import or chat history. All clients that share a library should use the same absolute `MEMOQUAY_HOME`. The default is `~/.memoquay`. An explicit `MEMOQUAY_DIR` takes precedence.
 

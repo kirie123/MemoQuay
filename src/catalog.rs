@@ -19,12 +19,33 @@ CREATE VIRTUAL TABLE terms USING fts5(title,tags,body,tokenize='unicode61 remove
 CREATE TABLE invalid(slug TEXT PRIMARY KEY, stamp TEXT NOT NULL, issue TEXT NOT NULL);
 ";
 
+// macOS puts temporary data under aliases such as /var/folders. SQLite's
+// NOFOLLOW also checks ancestors. Resolve only the two known system aliases,
+// leaving every user-controlled component for SQLite to check.
+#[cfg(target_os = "macos")]
+fn macos_db_path(path: &Path) -> Result<std::path::PathBuf> {
+    for (alias, target) in [("/var", "/private/var"), ("/tmp", "/private/tmp")] {
+        if let Ok(rest) = path.strip_prefix(alias) {
+            let resolved = fs::canonicalize(alias).map_err(error)?;
+            if resolved == Path::new(target) {
+                return Ok(resolved.join(rest));
+            }
+        }
+    }
+    Ok(path.to_owned())
+}
+
 pub(crate) fn open_db(
     path: &Path,
     id: i32,
     schema: &str,
     upgrade: Option<&str>,
 ) -> Result<Connection> {
+    #[cfg(target_os = "macos")]
+    let path = macos_db_path(path)?;
+    #[cfg(target_os = "macos")]
+    let path = path.as_path();
+
     for suffix in ["", "-journal", "-wal", "-shm"] {
         no_link(&path.with_file_name(format!(
             "{}{suffix}",

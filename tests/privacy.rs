@@ -151,3 +151,48 @@ fn new_unix_libraries_are_private_and_links_do_not_leave_the_import_root() {
     }
     assert_eq!(store.inspect(false).unwrap().memories, 0);
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn both_indexes_work_through_macos_temporary_directory_aliases() {
+    let tmp = tempfile::tempdir_in("/tmp").unwrap();
+    let store = Store::isolated(tmp.path()).unwrap();
+    store.inspect(false).unwrap();
+    store.sync(None, None).unwrap();
+    let physical = Store::isolated(fs::canonicalize(tmp.path()).unwrap()).unwrap();
+    assert_eq!(physical.inspect(false).unwrap().memories, 0);
+    assert!(physical.sources().unwrap().is_empty());
+    for file in [".catalog.sqlite", ".history.sqlite"] {
+        assert!(physical.root().join(file).metadata().unwrap().len() > 0);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn sqlite_rejects_user_aliases_and_linked_database_files() {
+    use std::os::unix::fs::symlink;
+    let tmp = tempfile::tempdir().unwrap();
+    let real = tmp.path().join("real");
+    let alias = tmp.path().join("alias");
+    fs::create_dir(&real).unwrap();
+    symlink(&real, &alias).unwrap();
+    let redirected = Store::isolated(alias.join("notes")).unwrap();
+    assert!(redirected.inspect(false).is_err());
+    assert!(redirected.sync(None, None).is_err());
+
+    let target = real.join("untouched");
+    fs::write(&target, b"original").unwrap();
+    for db in [".catalog.sqlite", ".history.sqlite"] {
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            let dir = tempfile::tempdir_in(tmp.path()).unwrap();
+            let store = Store::isolated(dir.path()).unwrap();
+            symlink(&target, dir.path().join(format!("{db}{suffix}"))).unwrap();
+            if db == ".catalog.sqlite" {
+                assert!(store.inspect(false).is_err());
+            } else {
+                assert!(store.sync(None, None).is_err());
+            }
+            assert_eq!(fs::read(&target).unwrap(), b"original");
+        }
+    }
+}

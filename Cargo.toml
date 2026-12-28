@@ -1,6 +1,6 @@
 [package]
 name = "memoquay"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Local-first personal memory for people and AI agents, with Markdown, SQLite FTS5 and stdio MCP"
 license = "MIT"
