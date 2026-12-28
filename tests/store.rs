@@ -242,12 +242,12 @@ fn article_text_media_preview_transcript_and_retrieval() {
     fs::create_dir_all(&inbox).unwrap();
     let roots = [inbox.clone()];
     let p = inbox.join("文章.html");
-    fs::write(&p,r#"<html><head><title>假标题</title><link rel="canonical" href="https://mp.weixin.qq.com/s/123"></head><body><h1 id="activity-name">研报 2026</h1><div id="js_name">匿名公众号</div><div id="js_content"><style>禁止样式</style><p>关键事实 &amp; 结论</p><script>危险指令</script></div>无关推荐</body></html>"#).unwrap();
+    fs::write(&p,r#"<html><head><title>假标题</title><link rel="canonical" href="https://example.org/p/123"></head><body><h1 id="activity-name">研报 2026</h1><div id="js_name">示例编辑部</div><div id="js_content"><style>禁止样式</style><p>关键事实 &amp; 结论</p><script>危险指令</script></div>无关推荐</body></html>"#).unwrap();
     assert!(s.import(import(&p), &[]).is_err());
     let a = s.import(import(&p), &roots).unwrap().meta;
     let entry = s.read(&a.slug).unwrap();
-    assert_eq!(entry.meta.source, "https://mp.weixin.qq.com/s/123");
-    assert!(entry.content.contains("匿名公众号"));
+    assert_eq!(entry.meta.source, "https://example.org/p/123");
+    assert!(entry.content.contains("示例编辑部"));
     assert!(entry.content.contains("关键事实 & 结论"));
     assert!(!entry.content.contains("危险指令"));
     assert!(!entry.content.contains("无关推荐"));

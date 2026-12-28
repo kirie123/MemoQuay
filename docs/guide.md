@@ -1,10 +1,10 @@
 # MemoQuay 接入与使用手册
 
-[返回首页](../README.md) · [虚构项目示例](walkthrough.md) · [测试与基准](verification.md)
+[返回首页](../README.zh-CN.md) · [虚构项目示例](walkthrough.md) · [测试与基准](verification.md)
 
 ## 快速开始
 
-从源码使用时，在包含本文件和 `Cargo.toml` 的目录运行以下命令。需要 Rust、Cargo 和目标平台的 C 编译与链接工具。Windows MSVC 构建通常需要 C++ 生成工具与 Windows SDK。准备好锁文件所列依赖后可以离线编译。
+从源码使用时，在包含 `Cargo.toml` 的仓库根目录运行以下命令。需要 Rust、Cargo 和目标平台的 C 编译与链接工具。Windows MSVC 构建通常需要 C++ 生成工具与 Windows SDK。准备好锁文件所列依赖后可以离线编译。
 
 ```sh
 cargo build --release --locked
@@ -171,7 +171,7 @@ approval_mode = "approve"
 | `memory_save` / `memory_delete` | 保存提供 `title`、`content`，可附项目、标签、日期、网址、类别等。更新和删除均校验版本。删除保留共享原件 |
 | `memory_import` | 传授权范围内的绝对 `path`。可加 `description`、`transcript`、`transcriptPath`、`ocr`。CLI 或 MCP 启动时通过 `--allow-import` 逐个授权目录 |
 
-- 公众号文章可保存本地 HTML 或粘贴正文并附原网址。不会主动抓取网址。UTF-8 文本、Markdown、CSV、JSON、SRT、VTT 和网页可检索正文。
+- 网页文章可保存本地 HTML 或粘贴正文并附原网址。不会主动抓取网址。UTF-8 文本、Markdown、CSV、JSON、SRT、VTT 和网页可检索正文。
 - PNG、JPEG、GIF、WebP 和 BMP 可索引尺寸、方向、近似主色并生成预览。图片识别显式设置 `ocr: true`，依赖本机系统能力与语言支持。结果可能有错字，请核实。系统文字识别不可用时仍可填写描述和已有识别文字。
 - MP4、MOV、M4V 尝试解析视频轨道、时长与画面尺寸。其他支持的音视频、PDF 与办公文件可保存原件并补充文字。通过字幕或文稿检索视频内容，保留时间码。没有内置语音转写、逐帧理解或通用 PDF、办公文件正文解析。
 - 单个原件上限 512 MiB，含头部的记忆文本上限 16 MiB。分享资料时只选择需要的记录及其附件。会话索引和自动页面可能包含私人信息。

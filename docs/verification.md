@@ -1,6 +1,6 @@
 # 验证记录与复现方法
 
-[首页](../README.md) · [操作手册](guide.md) · [从旧对话回到当初的决定](walkthrough.md)
+[首页](../README.zh-CN.md) · [操作手册](guide.md) · [从旧对话回到当初的决定](walkthrough.md)
 
 本页记录 MemoQuay 0.1.0 的一次本地验证。测试和示例使用临时目录及合成资料，不要求提供模型密钥或真实会话。
 
@@ -15,7 +15,7 @@ cargo run --release --locked --example embedded
 cargo run --release --locked --example measure
 ```
 
-完整示例按[首页](../README.md#先用虚构资料试一次)在新目录中生成。依赖已缓存时可加 `--offline`。Windows x64 静态运行库构建见[手册](guide.md#测试与构建)。
+完整示例按[首页](../README.zh-CN.md#先用虚构资料试一次)在新目录中生成。依赖已缓存时可加 `--offline`。Windows x64 静态运行库构建见[手册](guide.md#测试与构建)。
 
 | 检查 | 这次验证了什么 |
 | --- | --- |

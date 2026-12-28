@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh-CN" width="1080" height="390" viewBox="0 0 1080 390" role="img" aria-labelledby="title detail" font-family="Inter, Segoe UI, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title id="title">最后的报价由谁确认？</title>
+  <desc id="detail">三条带日期的合成记录，分别说明谁批准报价、试用结果和未验证的付费计划。</desc>
+  <rect width="1080" height="390" rx="18" fill="#f5f4ef"/>
+  <text x="48" y="54" font-size="17" font-weight="620" fill="#245547">MemoQuay  /  项目记录</text>
+  <text x="765" y="54" font-size="16" font-weight="450" fill="#5f6569">虚构示例   ·   工厂报价助手</text>
+  <line x1="48" y1="78" x2="1032" y2="78" stroke="#cdcbc2" stroke-width="1"/>
+  <text x="48" y="144" font-size="31" font-weight="650" fill="#1c252d">谁来确认</text>
+  <text x="48" y="188" font-size="31" font-weight="650" fill="#1c252d">最后的报价？</text>
+  <text x="48" y="250" font-size="20" font-weight="570" fill="#245547">销售负责人。折扣需要审批，</text>
+  <text x="48" y="281" font-size="20" font-weight="570" fill="#245547">程序只标出缺失字段。</text>
+  <text x="48" y="339" font-size="16" font-weight="450" fill="#5f6569">原始记录   /   2 月 12 日</text>
+  <line x1="406" y1="127" x2="406" y2="310" stroke="#b8b7ac" stroke-width="2"/>
+  <circle cx="406" cy="128" r="11" fill="#f5f4ef"/>
+  <circle cx="406" cy="128" r="7" fill="#245547"/>
+  <text x="436" y="136" font-size="18" font-weight="450" fill="#5f6569" font-family="Consolas, monospace">02.12</text>
+  <text x="524" y="136" font-size="19" font-weight="640" fill="#245547">决定</text>
+  <text x="436" y="169" font-size="21" font-weight="450" fill="#1c252d">只提示遗漏，最终报价由销售负责人确认。</text>
+  <circle cx="406" cy="217" r="11" fill="#f5f4ef"/>
+  <circle cx="406" cy="217" r="7" fill="#376196"/>
+  <text x="436" y="225" font-size="18" font-weight="450" fill="#5f6569" font-family="Consolas, monospace">03.06</text>
+  <text x="524" y="225" font-size="19" font-weight="640" fill="#376196">试用成果</text>
+  <text x="436" y="258" font-size="21" font-weight="450" fill="#1c252d">20 份样单中，4 份缺少交期。</text>
+  <circle cx="406" cy="306" r="11" fill="#f5f4ef"/>
+  <circle cx="406" cy="306" r="7" fill="#986022"/>
+  <text x="436" y="314" font-size="18" font-weight="450" fill="#5f6569" font-family="Consolas, monospace">05.13</text>
+  <text x="524" y="314" font-size="19" font-weight="640" fill="#986022">待验证</text>
+  <text x="436" y="347" font-size="21" font-weight="450" fill="#1c252d">计划询问付费意愿，尚无成交记录。</text>
+</svg>

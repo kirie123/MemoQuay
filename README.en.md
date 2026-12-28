@@ -1,8 +1,8 @@
-# MemoQuay
+# MemoQuay setup and reference
 
 **Switch assistants without losing the reason behind a decision.**
 
-[简体中文](README.md) · [Walkthrough in Chinese](docs/walkthrough.md) · [Build and test notes](docs/verification.md) · [MIT](LICENSE)
+[Overview](README.md) · [简体中文](README.zh-CN.md) · [Walkthrough in Chinese](docs/walkthrough.md) · [Build and test notes](docs/verification.md) · [MIT](LICENSE)
 
 MemoQuay is a local memory library for people and AI agents. It organizes notes, documents, media and authorized local conversations into a browsable Markdown library. Search, indexing, project pages and year-in-review reports work offline without an LLM, embeddings or API keys.
 
@@ -20,18 +20,12 @@ MemoQuay groups these entries by project and date and links them back to their s
 
 - **Resume work across tools.** Link existing Codex and Claude Code JSONL logs for one project, sync new lines on demand and retrieve a message in context. Revoke a source without changing the original logs.
 - **Keep the files.** Open the generated project, topic, month and annual pages in a Markdown reader. Editable source notes and original files stay on your machine. Regeneration preserves manually changed pages and reports conflicts.
-- **Search text and media.** Index saved HTML including WeChat articles, image descriptions, optional system OCR and timestamped subtitles. Search uses Chinese character pairs, short-term fallback and word prefixes in SQLite FTS5.
+- **Search text and media.** Index saved HTML articles, image descriptions, optional system OCR and timestamped subtitles. Search uses Chinese character pairs, short-term fallback and word prefixes in SQLite FTS5.
 - **Share one local store.** Embed the Rust library, run the JSON CLI or use MCP over stdio. File locks and revisions coordinate local writers. MCP starts read-only. History, writes and file imports require explicit access.
 
-## When to choose each approach
+## Search limits
 
-| Project | Typical workflow | Good fit |
-| --- | --- | --- |
-| **MemoQuay** | Combine deliberate notes with source files and scoped chat history. Generate linked timelines and reviews locally | You want to revisit your own work, see what changed and check the original evidence across assistants |
-| [Basic Memory](https://docs.basicmemory.com/reference/technical-information) | Build a semantic graph from observations and relations in Markdown documents | You want assistants to navigate a connected collection of concepts and notes |
-| [Mem0 OSS](https://docs.mem0.ai/open-source/overview) | Send messages through an application API. The [default extraction flow](https://docs.mem0.ai/core-concepts/how-it-works) uses a model and embeddings. Direct storage is also possible | You are building personalized context retrieval for users, agents or sessions in an application |
-
-These workflows overlap. MemoQuay prioritizes local, source-linked review over semantic recall. Different wording can miss a match. The tool descriptions, automatic categories and generated headings currently target Chinese readers. Text can be stored in other languages. There is no hosted multi-tenant service, cross-device synchronization or built-in speech transcription. Use your own assistant if you want a narrative report.
+Retrieval uses words, prefixes and Chinese character pairs. Different wording can miss a match. The tool descriptions, automatic categories and generated headings currently target Chinese readers. Text can be stored in other languages. There is no hosted multi-tenant service, cross-device synchronization or built-in speech transcription. Use your own assistant if you want a narrative report.
 
 ## Run a private demo
 
