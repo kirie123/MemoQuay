@@ -1,3 +1,7 @@
+mod rank;
+pub(crate) use rank::SearchInfo;
+use rank::{Document, Passage};
+
 use crate::{document::*, error, Result, Store};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -73,8 +77,11 @@ impl Terms {
         if query.chars().count() > 256 || query.contains('\0') {
             return Err("检索词不能超过 256 字或包含 NUL".into());
         }
-        let mut words: Vec<_> = normalize(query)
+        let normalized = normalize(query);
+        let mut distinct = HashSet::new();
+        let mut words: Vec<_> = normalized
             .split_whitespace()
+            .filter(|s| distinct.insert(*s))
             .take(24)
             .map(str::to_owned)
             .collect();
@@ -198,9 +205,9 @@ fn parse_meta(s: String) -> Result<Meta> {
     serde_json::from_str(&s).map_err(error)
 }
 
-fn query_db(db: &Connection, q: &Query, mut starts: Option<&mut Vec<usize>>) -> Result<Page> {
+fn query_db(db: &Connection, q: &Query, mut details: Option<&mut SearchInfo>) -> Result<Page> {
     let terms = Terms::new(&q.query)?;
-    let limit = q.limit.unwrap_or(25);
+    let mut limit = q.limit.unwrap_or(25);
     let offset = q.offset.unwrap_or(0);
     if !(1..=100).contains(&limit) {
         return Err("每页应为 1 到 100 条".into());
@@ -218,16 +225,44 @@ fn query_db(db: &Connection, q: &Query, mut starts: Option<&mut Vec<usize>>) -> 
     let category = q.category.as_deref().unwrap_or_default();
     let mut items = Vec::new();
     if terms.words.is_empty() {
-        let sql=format!("SELECT d.meta FROM docs d WHERE {FILTER} ORDER BY d.pinned DESC,d.updated DESC,d.slug LIMIT ?5 OFFSET ?6");
+        let brief = details.as_ref().is_some_and(|info| info.brief);
+        let sql = if brief {
+            if project.is_empty() {
+                return Err("项目概览需要明确的 project 标识".into());
+            }
+            if (!kind.is_empty() && kind != "note") || category == "reference" {
+                return Err("项目概览仅包含项目笔记，参考资料请用普通列表".into());
+            }
+            // An edit to an old event must not eclipse a later decision.
+            format!(
+                "WITH scoped AS (
+                SELECT d.meta, d.category, COUNT(*) OVER(PARTITION BY d.category) AS total,
+                    ROW_NUMBER() OVER(
+                    PARTITION BY d.category
+                    ORDER BY json_extract(d.meta,'$.occurredOn') DESC, d.updated DESC, d.slug
+                ) AS position
+                FROM docs d WHERE {FILTER} AND d.kind='note' AND d.category<>'reference'
+            ) SELECT meta, total FROM scoped WHERE position=1
+              ORDER BY CASE category WHEN 'project' THEN 0 WHEN 'decision' THEN 1
+              WHEN 'outcome' THEN 2 WHEN 'plan' THEN 3 WHEN 'lesson' THEN 4
+              WHEN 'preference' THEN 5 ELSE 6 END,category LIMIT ?5 OFFSET ?6"
+            )
+        } else {
+            format!("SELECT d.meta FROM docs d WHERE {FILTER} ORDER BY d.pinned DESC,d.updated DESC,d.slug LIMIT ?5 OFFSET ?6")
+        };
         let mut stmt = db.prepare(&sql).map_err(error)?;
         for row in stmt
             .query_map(
                 params![kind, project, category, tag, limit + 1, offset],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, if brief { r.get::<_, usize>(1)? } else { 0 })),
             )
             .map_err(error)?
         {
-            items.push(parse_meta(row.map_err(error)?)?);
+            let (raw, total) = row.map_err(error)?;
+            if let Some(info) = details.as_mut().filter(|_| brief) {
+                info.category_counts.push(total);
+            }
+            items.push(parse_meta(raw)?);
         }
     } else {
         let sub = if terms.scan {
@@ -245,7 +280,7 @@ fn query_db(db: &Connection, q: &Query, mut starts: Option<&mut Vec<usize>>) -> 
         let mut rows = stmt
             .query(params![kind, project, category, tag, terms.expr])
             .map_err(error)?;
-        let mut best = std::collections::HashMap::<String, (usize, f64, String, i64)>::new();
+        let mut best = std::collections::HashMap::<String, Document>::new();
         while let Some(row) = rows.next().map_err(error)? {
             let meta = parse_meta(row.get(0).map_err(error)?)?;
             let body: String = row.get(1).map_err(error)?;
@@ -285,49 +320,51 @@ fn query_db(db: &Connection, q: &Query, mut starts: Option<&mut Vec<usize>>) -> 
             if score == 0 {
                 continue;
             }
-            if best
-                .get(&meta.slug)
-                .is_some_and(|(n, r, _, _)| *n > score || (*n == score && *r <= rank))
-            {
-                continue;
-            }
-            best.insert(
-                meta.slug,
-                (score, rank, meta.updated, row.get(2).map_err(error)?),
-            );
+            let passage = Passage {
+                id: row.get(2).map_err(error)?,
+                terms: terms.coverage(&[&title, &tags, &b]),
+                score,
+                rank,
+            };
+            best.entry(meta.slug)
+                .and_modify(|doc| doc.add(passage, details.is_some()))
+                .or_insert_with(|| Document::new(passage, meta.updated));
         }
         let mut sorted = best.into_iter().collect::<Vec<_>>();
-        sorted.sort_by(|(key_a, a), (key_b, b)| {
-            b.0.cmp(&a.0)
-                .then(a.1.total_cmp(&b.1))
-                .then(b.2.cmp(&a.2))
-                .then(key_a.cmp(key_b))
-        });
+        rank::order(&mut sorted, details.as_deref_mut(), &terms);
+        if let Some(info) = details.as_mut() {
+            info.prepare_labels(&q.query);
+            limit = rank::page_limit(&sorted, offset, limit);
+        }
         let mut selected = db
             .prepare(
                 "SELECT d.meta,p.body,p.seq FROM parts p JOIN docs d ON d.slug=p.slug WHERE p.id=?",
             )
             .map_err(error)?;
-        for (_, (_, _, _, id)) in sorted.into_iter().skip(offset).take(limit + 1) {
+        for (_, doc) in sorted.into_iter().skip(offset).take(limit + 1) {
             let (raw, body, seq): (String, String, usize) = selected
-                .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .query_row([doc.id()], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
                 .map_err(error)?;
             let mut meta = parse_meta(raw)?;
-            // Compute the Unicode offset only for returned passages, on the same
-            // snapshot as ranking. No on-disk migration or re-reading the note.
-            if let Some(starts) = starts.as_mut().filter(|_| items.len() < limit) {
-                let start = if seq == 0 {
-                    0
-                } else {
-                    db.query_row(
-                        "SELECT COALESCE(SUM(length(body)-?3),0) FROM parts WHERE slug=?1 AND seq<?2",
-                        params![meta.slug, seq, OVERLAP], |row| row.get::<_, usize>(0)
-                    ).map_err(error)?
-                };
-                starts.push(start);
+            if let Some(info) = details.as_mut().filter(|_| items.len() < limit) {
+                info.hits.push(doc.hit(db, &meta.slug, seq)?);
             }
             meta.excerpt = Some(terms.excerpt(&body));
             items.push(meta);
+        }
+    }
+    // Only an unfiltered first page can disclose the global index state.
+    // A scoped miss must not reveal whether other projects exist.
+    if items.is_empty()
+        && offset == 0
+        && [kind, &project, category, &tag]
+            .iter()
+            .all(|s| s.is_empty())
+    {
+        if let Some(info) = details {
+            info.empty_index = db
+                .query_row("SELECT NOT EXISTS(SELECT 1 FROM docs)", [], |r| r.get(0))
+                .map_err(error)?;
         }
     }
     let next_offset = (items.len() > limit).then(|| offset.saturating_add(limit));
@@ -355,12 +392,12 @@ impl Store {
     pub(crate) fn query_passages(
         &self,
         query: &Query,
-        starts: Option<&mut Vec<usize>>,
+        details: Option<&mut SearchInfo>,
     ) -> Result<Page> {
         let _lock = self.lock()?;
         let mut db = self.db()?;
         let warnings = self.refresh(&mut db, false)?;
-        let mut page = query_db(&db, query, starts)?;
+        let mut page = query_db(&db, query, details)?;
         page.warnings = warnings;
         Ok(page)
     }

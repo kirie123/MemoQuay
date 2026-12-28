@@ -57,7 +57,7 @@ Point both clients at the same library. For the demo, set `MEMOQUAY_HOME` to the
 
 | Goal | How it works |
 | --- | --- |
-| Resume a task | `memory_search` returns up to four matches by default in compact mode. Open a relevant passage with `memory_read` by passing `slug` and, if present, `readOffset` as `offset`. |
+| Resume a task | In compact mode, call `memory_list` with `project` and `brief: true` for the latest note per category. For a topic, `memory_search` shows which words each note covers. Use `memory_read` to verify the relevant passages. |
 | Save a decision | Add `--allow-save` for a trusted client to create and revise notes. Revisions guard against stale writes. Deletion and file imports stay disabled. |
 | Recover prior conversations | Link a project locally, sync the authorized JSONL logs and grant `--history` to the client that needs them. |
 | Review a year | Browse project, topic, monthly and annual Markdown pages. Recorded outcomes, plans, references and conversation leads stay separate. |

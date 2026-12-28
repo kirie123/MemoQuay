@@ -1,5 +1,5 @@
 //! Bounded previews for MCP clients. All cursors address the original data.
-use crate::{history::redact, short, Page, Result, Store};
+use crate::{history::redact, search::SearchInfo, short, Page, Result, Store};
 use serde_json::{json, Value};
 
 pub(crate) const DEFAULT_ITEMS: usize = 4;
@@ -26,7 +26,7 @@ fn preview(s: &str, limit: usize) -> String {
     short(&text, limit)
 }
 
-pub(crate) fn cards(page: Page, starts: &[usize], offset: usize) -> Value {
+pub(crate) fn cards(page: Page, info: &SearchInfo, offset: usize) -> Value {
     let mut items = Vec::with_capacity(page.items.len());
     let mut remaining = CARDS_BYTES;
     let mut next = page.next_offset;
@@ -48,13 +48,30 @@ pub(crate) fn cards(page: Page, starts: &[usize], offset: usize) -> Value {
         if meta.pinned {
             item["pinned"] = json!(true);
         }
+        if let Some(total) = info.category_counts.get(i).filter(|n| **n > 1) {
+            item["categoryTotal"] = json!(total);
+        }
         if let Some(fragment) = meta.excerpt {
             item["excerpt"] = json!(preview(&fragment, 180));
         } else {
             item["summary"] = json!(preview(&meta.summary, 100));
         }
-        if let Some(&start) = starts.get(i).filter(|&&x| x > 0) {
-            item["readOffset"] = json!(start);
+        if let Some(hit) = info.hits.get(i) {
+            if hit.offset > 0 {
+                item["readOffset"] = json!(hit.offset);
+            }
+            if !info.words.is_empty() {
+                item["matchedTerms"] = json!(info.names(hit.terms));
+                if !hit.other.is_empty() {
+                    item["otherPassages"] = json!(hit
+                        .other
+                        .iter()
+                        .map(|&(offset, mask)| {
+                            json!({"readOffset":offset,"matchedTerms":info.names(mask)})
+                        })
+                        .collect::<Vec<_>>());
+                }
+            }
         }
         let size = item.to_string().len() + 1;
         if size > remaining && !items.is_empty() {
@@ -65,6 +82,30 @@ pub(crate) fn cards(page: Page, starts: &[usize], offset: usize) -> Value {
         items.push(item);
     }
     let mut result = json!({"items":items,"nextOffset":next});
+    let empty = info.empty_index && page.warnings.is_empty();
+    if empty {
+        result["emptyIndex"] = json!(true);
+        result["hint"] =
+            json!("当前笔记索引为空，换词检索或浏览笔记没有更多结果。请核对本次提供的材料。");
+    }
+    if info.brief {
+        result["brief"] = json!(true);
+        if offset == 0 && result["items"].as_array().is_some_and(Vec::is_empty) {
+            result["hint"] =
+                json!("未找到符合条件的项目笔记。核对项目名和当前文件，不能据此断言没有进展。");
+        }
+    }
+    if !info.words.is_empty() {
+        let mut coverage = json!({"termCount":info.words.len(),"bestInOneNote":info.best_count});
+        let absent = info.names(!info.available);
+        if !absent.is_empty() {
+            coverage["missingTerms"] = json!(absent);
+        }
+        if !empty && info.best_count < info.words.len() {
+            coverage["hint"] = json!("没有单条覆盖所有词。仅作线索，按项目或具体术语核对。");
+        }
+        result["coverage"] = coverage;
+    }
     warnings(&mut result, page.warnings);
     result
 }

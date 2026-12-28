@@ -88,7 +88,11 @@ Use the built executable or run `cargo install --path . --locked`. Put the execu
 
 Run `memoquay tools` to inspect the six default tools and their JSON schemas. Add the flags below to both `tools` and `mcp` to inspect and enable the corresponding operations.
 
-For progressive disclosure, use `memoquay mcp --compact`. The server advertises when to search without inserting private notes into its initial instructions. A personalized question can start with four short matches. To verify a passage, pass `slug` and the optional `readOffset` to `memory_read` as `slug` and `offset`. Continue with `nextOffset` and `revision`. The client and model decide when to call tools. No prompt watcher or embedding service is required.
+Use `memoquay mcp --compact` for progressive disclosure. The initial guidance contains no private notes. For trusted clients with `--allow-save`, it also suggests recording durable user decisions and verified milestones. A model may still skip a call. No prompt watcher or embedding service is required.
+
+- To resume a project, call `memory_list` with `{"project":"quoting","brief":true}`. It returns the most recent personal note per category by event date, then update time. Goals, decisions, outcomes and plans come first. Where `categoryTotal` exceeds one, remove `brief` and filter by category for other entries. An empty brief can mean the notes lack a project label.
+- For a topic, use two or three space-separated terms, main topic first. `memory_search` favors notes covering more distinct terms, even across passages. Compare `coverage.bestInOneNote` with `coverage.termCount`. The `matchedTerms` of different notes may refer to unrelated events. Matches include metadata. Verify the underlying claim.
+- Pages default to four items. A page can end before weaker matches or at the byte budget. An unfiltered first page with `emptyIndex: true` means there are no indexed notes to search. Pass the returned `nextOffset` as `offset`. Use `memory_read` with the note's `slug` and the optional `readOffset` as `offset`. Check up to two additional offsets in `otherPassages` when needed. Use the returned `revision` for subsequent reads.
 
 | Flag | Capability |
 | --- | --- |
